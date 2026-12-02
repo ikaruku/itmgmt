@@ -4,7 +4,8 @@ import Layout from './components/Layout'
 import ToastHost from './components/ToastHost'
 import Login from './pages/Login'
 import ChangePassword from './pages/ChangePassword'
-import Dashboard from './pages/Dashboard'
+import ItTools from './pages/ItTools'
+import DomainManagement from './pages/DomainManagement'
 import Users from './pages/Users'
 import Menus from './pages/Menus'
 import ModulePage from './pages/ModulePage'
@@ -40,9 +41,13 @@ function Guard({ menu, level = 'read', children }) {
 
 // Redirect "/" to the first accessible menu for the current user.
 function Home() {
-  const { visibleMenus } = useApp()
-  if (visibleMenus.length === 0) return <Forbidden />
-  return <Navigate to={visibleMenus[0].path} replace />
+  const { visibleMenus, can } = useApp()
+  const firstAccessible =
+    visibleMenus.find((m) => can(m.code, 'read')) ||
+    visibleMenus.find((m) => m.parentId !== null) ||
+    visibleMenus[0]
+  if (!firstAccessible) return <Forbidden />
+  return <Navigate to={firstAccessible.path} replace />
 }
 
 export default function App() {
@@ -54,11 +59,12 @@ export default function App() {
           <Route path="/change-password" element={<ChangePassword />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="/it-tools" element={<ItTools />} />
             <Route
-              path="/dashboard"
+              path="/it-tools/domain-management"
               element={
-                <Guard menu="dashboard">
-                  <Dashboard />
+                <Guard menu="domain_management">
+                  <DomainManagement />
                 </Guard>
               }
             />

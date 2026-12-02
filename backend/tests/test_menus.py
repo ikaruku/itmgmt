@@ -8,7 +8,7 @@ from tests.conftest import auth_headers
 
 def test_menu_management_requires_permission(client: TestClient, make_user):
     make_user('viewer', permissions={'menu_management': AccessLevel.read})
-    make_user('outsider', permissions={'dashboard': AccessLevel.read})
+    make_user('outsider', permissions={'domain_management': AccessLevel.read})
 
     outsider_headers, _ = auth_headers(client, 'outsider')
     assert client.get('/api/menus/manage', headers=outsider_headers).status_code == 403
@@ -113,38 +113,47 @@ def test_submenu_creation_rules_and_user_visibility(client: TestClient, make_use
     headers, _ = auth_headers(client, 'admin_sub')
 
     all_menus = client.get('/api/menus/manage', headers=headers).json()
-    reports = next(m for m in all_menus if m['code'] == 'reports')
+    it_tools = next(m for m in all_menus if m['code'] == 'it_tools')
 
-    # Create sub-menu under Reports
+    # Default seeded child menu Domain Management is linked under IT Tools
+    domain_mgmt = next(m for m in all_menus if m['code'] == 'domain_management')
+    assert domain_mgmt['parent_id'] == it_tools['id']
+
+    # Retired menus are not seeded
+    by_code = {m['code']: m for m in all_menus}
+    assert 'dashboard' not in by_code
+    assert 'reports' not in by_code
+
+    # Create another sub-menu under IT Tools
     sub_res = client.post(
         '/api/menus',
         headers=headers,
         json={
-            'code': 'sales_report',
-            'name': 'Sales Report',
+            'code': 'network_scan',
+            'name': 'Network Scan',
             'group_name': 'Administration',  # must auto-align to parent's Main Menu
-            'icon': 'trend',
-            'path': '/reports/sales',
-            'parent_id': reports['id'],
-            'sort_order': 1,
+            'icon': 'activity',
+            'path': '/it-tools/network-scan',
+            'parent_id': it_tools['id'],
+            'sort_order': 2,
             'is_active': True,
         },
     )
     assert sub_res.status_code == 201
     sub = sub_res.json()
-    assert sub['parent_id'] == reports['id']
-    assert sub['group_name'] == reports['group_name']
+    assert sub['parent_id'] == it_tools['id']
+    assert sub['group_name'] == it_tools['group_name']
 
     # Cannot nest a 2nd-level sub-menu under a sub-menu
     deep_res = client.post(
         '/api/menus',
         headers=headers,
         json={
-            'code': 'deep_report',
-            'name': 'Deep Report',
+            'code': 'deep_tool',
+            'name': 'Deep Tool',
             'group_name': 'Main Menu',
             'icon': 'file',
-            'path': '/reports/sales/deep',
+            'path': '/it-tools/network-scan/deep',
             'parent_id': sub['id'],
             'sort_order': 1,
             'is_active': True,
@@ -153,10 +162,10 @@ def test_submenu_creation_rules_and_user_visibility(client: TestClient, make_use
     assert deep_res.status_code == 400
 
     # Parent with sub-menus cannot be deleted or turned into a sub-menu
-    assert client.delete(f"/api/menus/{reports['id']}", headers=headers).status_code == 400
+    assert client.delete(f"/api/menus/{it_tools['id']}", headers=headers).status_code == 400
 
     # User granted access ONLY to the sub-menu receives both sub-menu and parent container in /api/menus
-    make_user('sales_viewer', permissions={'sales_report': AccessLevel.read})
-    viewer_headers, _ = auth_headers(client, 'sales_viewer')
+    make_user('domain_viewer', permissions={'domain_management': AccessLevel.read})
+    viewer_headers, _ = auth_headers(client, 'domain_viewer')
     viewer_codes = {m['code'] for m in client.get('/api/menus', headers=viewer_headers).json()}
-    assert viewer_codes == {'reports', 'sales_report'}
+    assert viewer_codes == {'it_tools', 'domain_management'}

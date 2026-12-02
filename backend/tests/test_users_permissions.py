@@ -7,7 +7,7 @@ from tests.conftest import auth_headers
 
 
 def test_read_permission_blocks_write_operations(client: TestClient, make_user):
-    make_user('reader', permissions={'user_management': AccessLevel.read, 'dashboard': AccessLevel.read})
+    make_user('reader', permissions={'user_management': AccessLevel.read, 'domain_management': AccessLevel.read})
     target = make_user('target_u')
 
     headers, _ = auth_headers(client, 'reader')
@@ -16,9 +16,9 @@ def test_read_permission_blocks_write_operations(client: TestClient, make_user):
     assert client.get('/api/users', headers=headers).status_code == 200
     assert client.get('/api/menus/catalog', headers=headers).status_code == 200
 
-    # Visible menus only include granted menus
+    # Visible menus only include granted menus (plus parent container `it_tools` for `domain_management`)
     menus = client.get('/api/menus', headers=headers).json()
-    assert {m['code'] for m in menus} == {'dashboard', 'user_management'}
+    assert {m['code'] for m in menus} == {'it_tools', 'domain_management', 'user_management'}
 
     # All write endpoints rejected with 403
     assert (
@@ -36,14 +36,14 @@ def test_read_permission_blocks_write_operations(client: TestClient, make_user):
         client.put(
             f'/api/users/{target.id}/permissions',
             headers=headers,
-            json={'permissions': {'dashboard': 'read'}},
+            json={'permissions': {'domain_management': 'read'}},
         ).status_code
         == 403
     )
 
 
 def test_no_permission_blocks_even_read(client: TestClient, make_user):
-    make_user('limited', permissions={'dashboard': AccessLevel.read})
+    make_user('limited', permissions={'domain_management': AccessLevel.read})
     headers, _ = auth_headers(client, 'limited')
     assert client.get('/api/users', headers=headers).status_code == 403
     assert client.get('/api/audit-logs', headers=headers).status_code == 403
@@ -72,10 +72,10 @@ def test_superadmin_crud_permissions_and_audit(client: TestClient, make_user):
     perm_res = client.put(
         f'/api/users/{uid}/permissions',
         headers=headers,
-        json={'permissions': {'dashboard': 'write', 'reports': 'read'}},
+        json={'permissions': {'domain_management': 'write', 'menu_management': 'read'}},
     )
     assert perm_res.status_code == 200
-    assert perm_res.json()['permissions'] == {'dashboard': 'write', 'reports': 'read'}
+    assert perm_res.json()['permissions'] == {'domain_management': 'write', 'menu_management': 'read'}
 
     # Reset password returns random temporary password & sets must_change_password
     reset_res = client.post(f'/api/users/{uid}/reset-password', headers=headers)

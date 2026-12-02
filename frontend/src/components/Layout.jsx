@@ -95,6 +95,9 @@ export default function Layout() {
 
   const isDesktopCollapsed = () => sidebarCollapsed && window.innerWidth > 1024
 
+  const canOpenParent = (menu) =>
+    can(menu.code, 'read') || (menu.code === 'it_tools' && (menu.children?.length || 0) > 0)
+
   const toggleExpand = (menuId) => {
     setExpandedId((cur) => (cur === menuId ? null : menuId))
   }
@@ -106,7 +109,7 @@ export default function Layout() {
       setFlyout((cur) => (cur?.menu.id === menu.id ? null : { menu, top: Math.max(12, rect.top) }))
       return
     }
-    if (can(menu.code, 'read')) {
+    if (canOpenParent(menu)) {
       setExpandedId(menu.id)
     } else {
       e.preventDefault()
@@ -173,7 +176,7 @@ export default function Layout() {
                   )
                 }
 
-                const hasParentAccess = can(menu.code, 'read')
+                const hasParentAccess = canOpenParent(menu)
                 const childActive = menu.children.some((c) => c.path === location.pathname)
                 const isExpanded = expandedId === menu.id
 
@@ -183,6 +186,7 @@ export default function Layout() {
                       {hasParentAccess ? (
                         <NavLink
                           to={menu.path}
+                          end
                           title={menu.name}
                           onClick={(e) => handleParentClick(e, menu)}
                           className={({ isActive }) =>
@@ -191,7 +195,7 @@ export default function Layout() {
                         >
                           <Icon name={menu.icon} />
                           <span className="nav-text">{menu.name}</span>
-                          {!user.isSuperadmin && !can(menu.code, 'write') && (
+                          {!user.isSuperadmin && can(menu.code, 'read') && !can(menu.code, 'write') && (
                             <span className="badge" title="Read-only access">
                               Read
                             </span>
@@ -259,9 +263,10 @@ export default function Layout() {
             role="menu"
           >
             <div className="nav-flyout-title">{flyout.menu.name}</div>
-            {can(flyout.menu.code, 'read') && (
+            {canOpenParent(flyout.menu) && (
               <NavLink
                 to={flyout.menu.path}
+                end
                 className={({ isActive }) => `dropdown-item ${isActive ? 'active' : ''}`}
               >
                 <Icon name={flyout.menu.icon} /> Overview

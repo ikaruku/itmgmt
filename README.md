@@ -14,6 +14,9 @@ Template aplikasi web **Admin Panel** siap pakai dengan autentikasi JWT + httpOn
 - **User Management & Hak Akses Per Menu (`Read` / `Write`)**:
   - Pencarian, filter status (*Active* / *Inactive*), tambah, ubah, aktif/nonaktif, dan hapus user (dilengkapi proteksi agar tidak bisa menghapus/menonaktifkan diri sendiri atau admin aktif terakhir).
   - Pengecekan hak akses **Read** (hanya lihat) dan **Write** (lihat, tambah, ubah, hapus) ditegakkan di backend FastAPI dan otomatis menyesuaikan UI.
+- **IT Tools → Domain Management (Active Directory Admin)**:
+  - Mengelola user AD (**Directory**), group & anggota (**Groups**), dan konfigurasi koneksi DC (**Settings**, khusus *superadmin*).
+  - Seluruh parameter konfigurasi AD (host DC, port, LDAPS/StartTLS, Managed OUs, username & password *service account* `AD_BIND_PASSWORD`, serta *user defaults*) disimpan eksklusif di `backend/.env` (tidak disimpan di PostgreSQL) dan dapat diisi/diubah langsung dari tab **Settings**.
 - **Menu Management & Sub-Menu Dinamis**:
   - Seluruh menu dan sub-menu disimpan di tabel `menus` PostgreSQL dan dapat dikelola langsung dari halaman **Menu Management** (tambah, edit, ikon visual, grup sidebar, urutan tampil, aktif/nonaktif, hapus).
   - Sub-menu di sidebar mendukung mode akordeon otomatis (hanya terbuka sesuai halaman/menu aktif dan menutup kembali saat berpindah halaman).
@@ -49,6 +52,7 @@ python -m venv .venv
 ```
 
 - **Rahasia & Kredensial**: Disimpan otomatis ke `backend/.env` (untuk aplikasi) dan `backend/.env.admin` (superuser PostgreSQL, hanya dipakai oleh `setup_database.py`). Keduanya berstatus hidden, dibatasi hak akses user Windows, dan masuk `.gitignore`. Contoh variabel tersedia di `backend/.env.example`.
+- **Konfigurasi Active Directory (`Domain Management`)**: Seluruh parameter AD disimpan di `backend/.env` (`AD_DC_HOST`, `AD_DOMAIN`, `AD_MANAGED_OUS`, `AD_BIND_USER`, `AD_BIND_PASSWORD`, dll.). Anda cukup login sebagai `admin` lalu mengisi dan menyimpannya langsung dari tab **IT Tools → Domain Management → Settings**.
 - **Database & Role**: Aplikasi memakai database `admin_panel` dengan role `admin_panel_app` (*least privilege*, bukan superuser).
 - **Akun Admin Awal**: Username **`admin`** dengan password default yang dibuat otomatis di `backend/.env` (`ADMIN_DEFAULT_PASSWORD`).
 - **Skema Tabel**: Lihat `backend/docs/ERD.md`. Setiap perubahan model wajib lewat `alembic revision --autogenerate` dan `alembic upgrade head`.

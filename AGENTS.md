@@ -99,6 +99,8 @@ Aturan backend: alur request selalu **Route -> Service -> Model**. Route tidak b
 - **`refresh_tokens`**: `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`
 - **`audit_logs`**: `id`, `actor_user_id`, `action`, `target`, `detail` (JSON), `created_at`
 
+Catatan: Seluruh parameter konfigurasi Active Directory (`AD_DC_HOST`, `AD_DOMAIN`, `AD_MANAGED_OUS`, `AD_BIND_USER`, `AD_BIND_PASSWORD`, dll.) disimpan eksklusif di `backend/.env` dan tidak disimpan di database.
+
 Semua perubahan struktur database **harus lewat migration Alembic**, tidak boleh mengubah tabel manual.
 
 ## 7. Keamanan
@@ -200,5 +202,5 @@ Akun awal di database PostgreSQL: `admin` dengan password dari `backend/.env` (`
 - **Bahasa antarmuka**: **Bahasa Inggris (English)** untuk seluruh teks UI. Komunikasi dengan pemilik: Bahasa Indonesia.
 - **Tema**: **Dua mode (Light Mode & Dark Mode)** dengan CSS variables dan tombol toggle di Topbar.
 - **Sidebar**: **Collapsible** (bisa mengecil 74px icon-only dan membesar 264px full width) dengan memori penyimpanan di browser.
-- **Daftar menu default (dikelola dinamis di PostgreSQL via Menu Management)**: Dashboard, Reports, Inventory, Customers, User Management, Menu Management.
-- **Password default admin produksi**: Akan disetel via file `.env` di tahap backend.
+- **Daftar menu default (dikelola dinamis di PostgreSQL via Menu Management)**: IT Tools (Parent) → Domain Management (Child), User Management, Menu Management (`dashboard`, `reports`, `inventory`, `customers` telah dihapus).
+- **Kredensial & konfigurasi backend**: Disimpan melalui `backend/.env` (`ADMIN_DEFAULT_PASSWORD`, `JWT_SECRET`, `POSTGRES_PASSWORD`, serta seluruh parameter Active Directory `AD_DC_HOST`..`AD_BIND_PASSWORD` yang juga bisa dikelola lewat tab Settings oleh superadmin). Library backend tambahan yang disetujui pemilik: `ldap3` untuk koneksi Active Directory.

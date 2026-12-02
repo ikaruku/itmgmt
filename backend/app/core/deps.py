@@ -77,6 +77,16 @@ def require_permission(menu_code: str, level: Literal['read', 'write'] = 'read')
     return _checker
 
 
+def require_superadmin(user: User = Depends(get_current_user)) -> User:
+    """Dependency restricting access strictly to active superadmin accounts."""
+    if not user.is_superadmin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Superadmin access is required.',
+        )
+    return user
+
+
 def get_active_menu_codes(session: Session) -> set[str]:
     """Return all active menu codes from the database."""
     return set(session.scalars(select(Menu.code).where(Menu.is_active.is_(True))).all())

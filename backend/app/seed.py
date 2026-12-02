@@ -13,26 +13,47 @@ from app.models import Menu, User
 # Core default menus. Admins can manage all menus via Menu Management in the UI.
 # Never change an existing `code` because permissions are keyed by `menu.code`.
 MENUS = [
-    {'code': 'dashboard', 'name': 'Dashboard', 'path': '/dashboard', 'icon': 'grid', 'group_name': 'Main Menu'},
-    {'code': 'reports', 'name': 'Reports', 'path': '/reports', 'icon': 'file', 'group_name': 'Main Menu'},
-    {'code': 'inventory', 'name': 'Inventory', 'path': '/inventory', 'icon': 'box', 'group_name': 'Main Menu'},
-    {'code': 'customers', 'name': 'Customers', 'path': '/customers', 'icon': 'contact', 'group_name': 'Main Menu'},
+    {'code': 'it_tools', 'name': 'IT Tools', 'path': '/it-tools', 'icon': 'wrench', 'group_name': 'Main Menu'},
+    {
+        'code': 'domain_management',
+        'name': 'Domain Management',
+        'path': '/it-tools/domain-management',
+        'icon': 'globe',
+        'group_name': 'Main Menu',
+        'parent_code': 'it_tools',
+    },
     {'code': 'user_management', 'name': 'User Management', 'path': '/users', 'icon': 'users', 'group_name': 'Administration'},
     {'code': 'menu_management', 'name': 'Menu Management', 'path': '/menus', 'icon': 'layers', 'group_name': 'Administration'},
 ]
 
+LEGACY_MENU_CODES = ('settings', 'dashboard', 'reports', 'inventory', 'customers')
+
 
 def seed_menus(session) -> None:
-    # Remove legacy unused `settings` menu if present from earlier stage
-    session.execute(delete(Menu).where(Menu.code == 'settings'))
-    for order, data in enumerate(MENUS, start=1):
+    # Remove retired legacy starter menus if present in an existing database
+    session.execute(delete(Menu).where(Menu.code.in_(LEGACY_MENU_CODES)))
+    session.flush()
+
+    by_code: dict[str, Menu] = {}
+    for order, raw in enumerate(MENUS, start=1):
+        data = dict(raw)
+        parent_code = data.pop('parent_code', None)
+        parent = by_code.get(parent_code) if parent_code else None
+        if parent_code and parent is None:
+            parent = session.scalar(select(Menu).where(Menu.code == parent_code))
+        parent_id = parent.id if parent else None
+
         menu = session.scalar(select(Menu).where(Menu.code == data['code']))
         if menu is None:
-            session.add(Menu(sort_order=order, **data))
+            menu = Menu(sort_order=order, parent_id=parent_id, **data)
+            session.add(menu)
         else:  # keep `code`, refresh default display fields
             for key, value in data.items():
                 setattr(menu, key, value)
+            menu.parent_id = parent_id
             menu.sort_order = order
+        session.flush()
+        by_code[menu.code] = menu
 
 
 def seed_admin(session) -> bool:

@@ -51,6 +51,7 @@ export function AppProvider({ children }) {
   const [managedMenus, setManagedMenus] = useState([])
   const [users, setUsers] = useState([])
   const [toasts, setToasts] = useState([])
+  const [adVersion, setAdVersion] = useState(0)
   const [theme, setTheme] = useState(readTheme)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed)
 
@@ -258,6 +259,11 @@ export function AppProvider({ children }) {
         ) {
           const usersRes = await apiRequest('/api/users')
           if (usersRes.ok) setUsers(usersRes.data.map(normalizeUser))
+          return
+        }
+
+        if (type === 'ad.changed') {
+          setAdVersion((v) => v + 1)
         }
       }
 
@@ -493,6 +499,7 @@ export function AppProvider({ children }) {
     toasts,
     toast,
     dismissToast,
+    adVersion,
     theme,
     toggleTheme,
     sidebarCollapsed,
