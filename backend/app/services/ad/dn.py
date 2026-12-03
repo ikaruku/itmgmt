@@ -33,4 +33,4 @@ def in_scope(dn: str, cfg: dict) -> bool:
 
 def require_scope(dn: str, cfg: dict) -> None:
     if not in_scope(dn, cfg):
-        raise ADError('Target is outside the Managed OUs configured in Domain Management > Settings.')
+        raise ADError('Target is outside the Managed OUs configured in Domain > Settings.')

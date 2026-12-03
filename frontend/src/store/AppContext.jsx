@@ -52,6 +52,9 @@ export function AppProvider({ children }) {
   const [users, setUsers] = useState([])
   const [toasts, setToasts] = useState([])
   const [adVersion, setAdVersion] = useState(0)
+  // Bumped when the server reports an activity change; pages refetch when it changes.
+  const [activityVersion, setActivityVersion] = useState(0)
+  const [projectVersion, setProjectVersion] = useState(0)
   const [theme, setTheme] = useState(readTheme)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed)
 
@@ -125,8 +128,8 @@ export function AppProvider({ children }) {
   }, [])
 
   const loadWorkspaceData = useCallback(async (activeUser) => {
-    const canManageUsers = activeUser.isSuperadmin || Boolean(activeUser.permissions?.user_management)
-    const canManageMenus = activeUser.isSuperadmin || Boolean(activeUser.permissions?.menu_management)
+    const canManageUsers = activeUser.isSuperadmin || Boolean(activeUser.permissions?.users)
+    const canManageMenus = activeUser.isSuperadmin || Boolean(activeUser.permissions?.menus)
 
     const [myMenusRes, usersRes, catalogRes, manageRes] = await Promise.all([
       apiRequest('/api/menus'),
@@ -180,8 +183,8 @@ export function AppProvider({ children }) {
 
   /* ---------- Realtime WebSocket Connection ---------- */
   const userId = user?.id ?? null
-  const canReadUsers = useMemo(() => can('user_management', 'read'), [can])
-  const canReadMenus = useMemo(() => can('menu_management', 'read'), [can])
+  const canReadUsers = useMemo(() => can('users', 'read'), [can])
+  const canReadMenus = useMemo(() => can('menus', 'read'), [can])
   const canReadUsersRef = useRef(canReadUsers)
   const canReadMenusRef = useRef(canReadMenus)
   useEffect(() => {
@@ -265,6 +268,20 @@ export function AppProvider({ children }) {
         if (type === 'ad.changed') {
           setAdVersion((v) => v + 1)
         }
+
+        if (type.startsWith('activity.')) {
+          if (type === 'activity.assigned') {
+            toast(`You were assigned to "${payload?.title}".`, 'info')
+          }
+          setActivityVersion((v) => v + 1)
+        }
+
+        if (type.startsWith('project.')) {
+          if (type === 'project.assigned') {
+            toast(`You were added to project "${payload?.title}".`, 'info')
+          }
+          setProjectVersion((v) => v + 1)
+        }
       }
 
       ws.onclose = async (ev) => {
@@ -334,7 +351,7 @@ export function AppProvider({ children }) {
     return { ok: true }
   }, [])
 
-  /* ---------- User Management ---------- */
+  /* ---------- Users ---------- */
   const addUser = useCallback(async ({ username, fullName, email, password, active }) => {
     const res = await apiRequest('/api/users', {
       method: 'POST',
@@ -400,7 +417,7 @@ export function AppProvider({ children }) {
     return { ok: true }
   }, [])
 
-  /* ---------- Menu Management ---------- */
+  /* ---------- Menus ---------- */
   const syncMenuState = useCallback(async () => {
     const [myMenusRes, catalogRes, manageRes] = await Promise.all([
       apiRequest('/api/menus'),
@@ -500,6 +517,8 @@ export function AppProvider({ children }) {
     toast,
     dismissToast,
     adVersion,
+    activityVersion,
+    projectVersion,
     theme,
     toggleTheme,
     sidebarCollapsed,

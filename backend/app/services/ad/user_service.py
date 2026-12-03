@@ -75,7 +75,7 @@ def list_users(cfg: dict, ou: str, sub: bool = False) -> list[dict]:
 def search_users(cfg: dict, q: str = '', limit: int = 30) -> list[dict]:
     ous = cfg.get('managed_ous') or []
     if not ous:
-        raise ADError('Managed OUs are not configured in Domain Management > Settings.')
+        raise ADError('Managed OUs are not configured in Domain > Settings.')
     term = (q or '').strip()
     if term:
         escaped = escape_filter_chars(term)
@@ -142,7 +142,7 @@ def _check_password(cfg: dict, password: str) -> None:
     if len(password or '') < min_len:
         raise ADError(f'Password must be at least {min_len} characters.')
     if cfg.get('security') == 'none':
-        raise ADError('Setting or resetting passwords requires LDAPS or StartTLS in Domain Management > Settings.')
+        raise ADError('Setting or resetting passwords requires LDAPS or StartTLS in Domain > Settings.')
 
 
 def _set_password(conn, dn: str, password: str, must_change: bool) -> None:

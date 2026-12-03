@@ -81,13 +81,15 @@ class Settings(BaseSettings):
     cors_origins: str = 'http://localhost:5173,http://127.0.0.1:5173'
     login_rate_limit_max: int = 5
     login_rate_limit_window_seconds: int = 60
+    upload_dir: str = 'uploads'
+    max_upload_mb: int = 20
 
     admin_username: str = 'admin'
     admin_full_name: str = 'Administrator'
     admin_email: str = ''
     admin_default_password: str
 
-    # Active Directory / Domain Management (all stored in backend/.env, never in PostgreSQL)
+    # Active Directory / Domain (all stored in backend/.env, never in PostgreSQL)
     ad_dc_host: str = ''
     ad_dc_backup: str = ''
     ad_port: int = 636
@@ -118,6 +120,11 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(',') if origin.strip()]
+
+    @property
+    def upload_path(self) -> Path:
+        path = Path(self.upload_dir)
+        return path if path.is_absolute() else BACKEND_DIR / path
 
 
 settings = Settings()

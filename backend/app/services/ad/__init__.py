@@ -1,4 +1,4 @@
-"""Active Directory / Domain Management service package."""
+"""Active Directory / Domain service package."""
 
 from app.services.ad.errors import ADError
 

@@ -11,17 +11,24 @@ Template aplikasi web **Admin Panel** siap pakai dengan autentikasi JWT + httpOn
 - **Autentikasi & Keamanan**:
   - Login dengan hashing password `argon2id`, rate limiter anti brute-force, JWT access token berumur pendek di memori, serta refresh token rotasi otomatis di `httpOnly` cookie.
   - Ganti password pengguna dan reset password sementara acak oleh admin.
-- **User Management & Hak Akses Per Menu (`Read` / `Write`)**:
+- **Users & Hak Akses Per Menu (`Read` / `Write`)**:
   - Pencarian, filter status (*Active* / *Inactive*), tambah, ubah, aktif/nonaktif, dan hapus user (dilengkapi proteksi agar tidak bisa menghapus/menonaktifkan diri sendiri atau admin aktif terakhir).
   - Pengecekan hak akses **Read** (hanya lihat) dan **Write** (lihat, tambah, ubah, hapus) ditegakkan di backend FastAPI dan otomatis menyesuaikan UI.
-- **IT Tools → Domain Management (Active Directory Admin)**:
+- **IT Tools → Domain (Active Directory Admin)**:
   - Mengelola user AD (**Directory**), group & anggota (**Groups**), dan konfigurasi koneksi DC (**Settings**, khusus *superadmin*).
   - Seluruh parameter konfigurasi AD (host DC, port, LDAPS/StartTLS, Managed OUs, username & password *service account* `AD_BIND_PASSWORD`, serta *user defaults*) disimpan eksklusif di `backend/.env` (tidak disimpan di PostgreSQL) dan dapat diisi/diubah langsung dari tab **Settings**.
-- **Menu Management & Sub-Menu Dinamis**:
-  - Seluruh menu dan sub-menu disimpan di tabel `menus` PostgreSQL dan dapat dikelola langsung dari halaman **Menu Management** (tambah, edit, ikon visual, grup sidebar, urutan tampil, aktif/nonaktif, hapus).
+- **Menus & Sub-Menu Dinamis**:
+  - Seluruh menu dan sub-menu disimpan di tabel `menus` PostgreSQL dan dapat dikelola langsung dari halaman **Menus** (tambah, edit, ikon visual, grup sidebar, urutan tampil, aktif/nonaktif, hapus).
   - Sub-menu di sidebar mendukung mode akordeon otomatis (hanya terbuka sesuai halaman/menu aktif dan menutup kembali saat berpindah halaman).
 - **Sinkronisasi Realtime (WebSocket)**:
   - Perubahan data user, perubahan permission menu, atau perubahan daftar menu langsung disiarkan lewat WebSocket (`/ws`) tanpa perlu refresh halaman; user yang dinonaktifkan/dihapus otomatis keluar dari sesi.
+- **Activity** (menu induk dengan 2 sub-menu):
+  - **Daily Activities**: input aktivitas harian (judul, tanggal, jam, prioritas, assignee, project opsional) dengan status **Started → In Progress → Solved** (perpindahan status bebas). Tampil sebagai **List** atau **Calendar** (Month / Week); di layar kecil kalender menjadi daftar agenda.
+  - **Projects**: project dengan kode otomatis (`PRJ-001`), timeline start–due, owner, dan status **Accepted → Started → In Progress → Completed / Cancelled**. Di kalender, project tampil sebagai bar horizontal menyambung per baris minggu. Klik project untuk membuka **Project Detail & Gantt Summary** berisi tahapan (*Planning*, *Execution*, *Monitoring*, *Closeout*, atau custom) dengan assignee per stage, serta lampiran **Project Files** (upload banyak file sekaligus: Excel, Word, PDF, PowerPoint, gambar, ZIP; maks. 20 MB/file).
+  - **Export Excel (`.xlsx`)**: tombol **Export Excel** tersedia di halaman Daily Activities, Projects, dan Project Detail untuk mengunduh laporan Excel (sheet data + sheet ringkasan).
+  - Assignee, owner, dan member dipilih dari user aktif yang dibuat di **Users** (endpoint `/api/assignable-users`, cukup punya akses Read di salah satu menu activity).
+  - Permission memakai menu `daily_activities` dan `projects` (`Read` / `Write`), ditegakkan di backend. User yang masih menjadi owner project yang belum ditutup tidak bisa dihapus.
+  - Realtime: perubahan langsung muncul di semua layar; user yang baru di-assign mendapat notifikasi toast.
 - **UI Modern, Tema Terang/Gelap & Responsif**:
   - **Light Mode & Dark Mode** persisten dengan CSS variables, tombol toggle di Topbar kanan atas.
   - **Sidebar Collapsible** (`260px` *expanded* / `74px` *collapsed* ikon saja dengan flyout untuk sub-menu), plus menu akun di bagian bawah sidebar.
@@ -110,6 +117,16 @@ npm run build
 | `npm run dev:lan` | Menjalankan dev server agar bisa diakses perangkat lain di jaringan lokal |
 | `npm run build` | Membuat bundle produksi di folder `dist/` |
 | `npm run preview` | Menjalankan preview dari folder `dist/` |
+
+### Update dari versi sebelumnya (Activity Management)
+
+Jalankan migrasi dan seed agar tabel serta menu baru terbentuk:
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.seed
+```
+Lalu beri user non-admin permission **Read/Write** pada *Daily Activities* dan/atau *Projects* lewat User Management.
 
 ---
 

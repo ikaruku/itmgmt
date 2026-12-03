@@ -10,20 +10,37 @@ from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import Menu, User
 
-# Core default menus. Admins can manage all menus via Menu Management in the UI.
+# Core default menus. Admins can manage all menus via Menus in the UI.
 # Never change an existing `code` because permissions are keyed by `menu.code`.
 MENUS = [
     {'code': 'it_tools', 'name': 'IT Tools', 'path': '/it-tools', 'icon': 'wrench', 'group_name': 'Main Menu'},
     {
-        'code': 'domain_management',
-        'name': 'Domain Management',
-        'path': '/it-tools/domain-management',
+        'code': 'domain',
+        'name': 'Domain',
+        'path': '/it-tools/domain',
         'icon': 'globe',
         'group_name': 'Main Menu',
         'parent_code': 'it_tools',
     },
-    {'code': 'user_management', 'name': 'User Management', 'path': '/users', 'icon': 'users', 'group_name': 'Administration'},
-    {'code': 'menu_management', 'name': 'Menu Management', 'path': '/menus', 'icon': 'layers', 'group_name': 'Administration'},
+    {'code': 'activity', 'name': 'Activity', 'path': '/activity', 'icon': 'calendar', 'group_name': 'Main Menu'},
+    {
+        'code': 'daily_activities',
+        'name': 'Daily Activities',
+        'path': '/activity/daily',
+        'icon': 'check',
+        'group_name': 'Main Menu',
+        'parent_code': 'activity',
+    },
+    {
+        'code': 'projects',
+        'name': 'Projects',
+        'path': '/activity/projects',
+        'icon': 'layers',
+        'group_name': 'Main Menu',
+        'parent_code': 'activity',
+    },
+    {'code': 'users', 'name': 'Users', 'path': '/users', 'icon': 'users', 'group_name': 'Administration'},
+    {'code': 'menus', 'name': 'Menus', 'path': '/menus', 'icon': 'layers', 'group_name': 'Administration'},
 ]
 
 LEGACY_MENU_CODES = ('settings', 'dashboard', 'reports', 'inventory', 'customers')

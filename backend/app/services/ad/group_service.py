@@ -166,7 +166,7 @@ def search_candidates(
 ) -> list[dict]:
     ous = cfg.get('managed_ous') or []
     if not ous:
-        raise ADError('Managed OUs are not configured in Domain Management > Settings.')
+        raise ADError('Managed OUs are not configured in Domain > Settings.')
 
     target_ou = (ou or '').strip()
     if target_ou:

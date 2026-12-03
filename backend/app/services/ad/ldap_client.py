@@ -69,7 +69,7 @@ MEMBER_ATTRS = [
 def connect(cfg: dict, password_override: str | None = None) -> Connection:
     """Open and bind an LDAP connection to the configured Domain Controller."""
     if not cfg.get('dc_host'):
-        raise ADError('Domain Controller is not configured. Open Domain Management > Settings first.')
+        raise ADError('Domain Controller is not configured. Open Domain > Settings first.')
     if not cfg.get('bind_user'):
         raise ADError('Service account username is not configured.')
 

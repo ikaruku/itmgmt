@@ -101,7 +101,7 @@ export default function DomainSettingsTab({ onSaved }) {
     }
     setPasswordSet(Boolean(res.data?.password_set))
     setBindPassword('')
-    toast('Domain Management settings saved.')
+    toast('Domain settings saved.')
     if (onSaved) onSaved()
   }
 

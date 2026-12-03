@@ -1,4 +1,4 @@
-"""Pydantic schemas for menu listing and Menu Management CRUD."""
+"""Pydantic schemas for menu listing and Menus CRUD."""
 
 import re
 

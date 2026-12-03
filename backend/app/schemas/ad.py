@@ -1,4 +1,4 @@
-"""Pydantic schemas for Active Directory / Domain Management routes."""
+"""Pydantic schemas for Active Directory / Domain routes."""
 
 from pydantic import BaseModel, Field
 

@@ -1,4 +1,4 @@
-"""Tests for Domain Management (AD Admin): permissions, .env-only storage, OU scope, and group/user CRUD."""
+"""Tests for Domain (AD Admin): permissions, .env-only storage, OU scope, and group/user CRUD."""
 
 import ctypes
 import os
@@ -100,10 +100,10 @@ class FakeLdapConn:
         self.unbound = True
 
 
-def test_domain_management_permission_matrix(client: TestClient, make_user, isolated_env):
-    make_user('outsider', permissions={'user_management': AccessLevel.read})
-    make_user('ad_reader', permissions={'domain_management': AccessLevel.read})
-    make_user('ad_writer', permissions={'domain_management': AccessLevel.write})
+def test_domain_permission_matrix(client: TestClient, make_user, isolated_env):
+    make_user('outsider', permissions={'users': AccessLevel.read})
+    make_user('ad_reader', permissions={'domain': AccessLevel.read})
+    make_user('ad_writer', permissions={'domain': AccessLevel.write})
     make_user('ad_super', is_superadmin=True)
 
     outsider_h, _ = auth_headers(client, 'outsider')

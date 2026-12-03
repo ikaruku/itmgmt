@@ -5,7 +5,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Icon, { MENU_ICON_OPTIONS } from '../components/Icon'
 import Modal from '../components/Modal'
 
-const CORE_MENU_CODES = new Set(['user_management', 'menu_management'])
+const CORE_MENU_CODES = new Set(['users', 'menus'])
 
 function slugCode(name) {
   return name
@@ -25,7 +25,7 @@ function slugSegment(name) {
 
 export default function Menus() {
   const { managedMenus, can, toggleMenuActive, deleteMenu, toast } = useApp()
-  const canWrite = can('menu_management', 'write')
+  const canWrite = can('menus', 'write')
 
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
@@ -81,7 +81,7 @@ export default function Menus() {
     <>
       <div className="page-head">
         <div>
-          <h1>Menu Management</h1>
+          <h1>Menus</h1>
           <p>Manage sidebar menus, sub-menus, groups, icons, and routes stored in PostgreSQL.</p>
         </div>
         <div className="page-actions">

@@ -110,9 +110,10 @@ export async function refreshAccessToken() {
   return refreshPromise
 }
 
-export async function apiRequest(path, { method = 'GET', body, retryOn401 = true } = {}) {
+async function fetchWithAuth(path, { method = 'GET', body, retryOn401 = true } = {}) {
+  const isForm = body instanceof FormData
   const headers = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
 
   let res
@@ -121,21 +122,28 @@ export async function apiRequest(path, { method = 'GET', body, retryOn401 = true
       method,
       headers,
       credentials: 'include',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
-    return { ok: false, status: 0, error: 'Cannot reach backend server. Ensure the API server is running.' }
+    return { error: { ok: false, status: 0, error: 'Cannot reach backend server. Ensure the API server is running.' } }
   }
 
   // Silently refresh expired access token once via httpOnly cookie
   if (res.status === 401 && retryOn401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/refresh')) {
     const refreshed = await refreshAccessToken()
     if (refreshed.ok) {
-      return apiRequest(path, { method, body, retryOn401: false })
+      return fetchWithAuth(path, { method, body, retryOn401: false })
     }
     if (authLostHandler) authLostHandler()
-    return { ok: false, status: 401, error: 'Your session has expired. Please sign in again.' }
+    return { error: { ok: false, status: 401, error: 'Your session has expired. Please sign in again.' } }
   }
+
+  return { res }
+}
+
+export async function apiRequest(path, options = {}) {
+  const { res, error } = await fetchWithAuth(path, options)
+  if (error) return error
 
   let data = null
   const contentType = res.headers.get('content-type') || ''
@@ -152,4 +160,35 @@ export async function apiRequest(path, { method = 'GET', body, retryOn401 = true
   }
 
   return { ok: true, status: res.status, data }
+}
+
+export async function apiDownload(path, fallbackFilename = 'report.xlsx') {
+  const { res, error } = await fetchWithAuth(path)
+  if (error) return error
+
+  if (!res.ok) {
+    let data = null
+    try {
+      data = await res.json()
+    } catch {
+      data = null
+    }
+    return { ok: false, status: res.status, error: extractError(data, `Export failed (${res.status}).`) }
+  }
+
+  const blob = await res.blob()
+  const disp = res.headers.get('content-disposition') || ''
+  const match = disp.match(/filename="?([^"]+)"?/i)
+  const filename = match ? match[1] : fallbackFilename
+
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+  return { ok: true, filename }
 }

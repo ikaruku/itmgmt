@@ -20,7 +20,7 @@ def test_websocket_rejects_unauthenticated_connection(client: TestClient):
 
 def test_websocket_receives_permission_changed_event(client: TestClient, make_user):
     make_user('admin_ws', is_superadmin=True)
-    staff = make_user('staff_ws', permissions={'domain_management': AccessLevel.read})
+    staff = make_user('staff_ws', permissions={'domain': AccessLevel.read})
 
     admin_headers, _ = auth_headers(client, 'admin_ws')
     _, staff_body = auth_headers(client, 'staff_ws')
@@ -32,7 +32,7 @@ def test_websocket_receives_permission_changed_event(client: TestClient, make_us
         res = client.put(
             f'/api/users/{staff.id}/permissions',
             headers=admin_headers,
-            json={'permissions': {'domain_management': 'write'}},
+            json={'permissions': {'domain': 'write'}},
         )
         assert res.status_code == 200
 

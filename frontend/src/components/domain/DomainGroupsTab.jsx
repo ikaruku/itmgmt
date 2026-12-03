@@ -401,7 +401,7 @@ export default function DomainGroupsTab({ status, canWrite, isSuperadmin, onOpen
               Open Settings
             </button>
           ) : (
-            'Ask a superadmin to configure Domain Management > Settings and AD_BIND_PASSWORD.'
+            'Ask a superadmin to configure Domain > Settings and AD_BIND_PASSWORD.'
           )}
         </span>
       </div>

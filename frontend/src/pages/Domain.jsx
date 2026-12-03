@@ -6,9 +6,9 @@ import DomainDirectoryTab from '../components/domain/DomainDirectoryTab'
 import DomainGroupsTab from '../components/domain/DomainGroupsTab'
 import DomainSettingsTab from '../components/domain/DomainSettingsTab'
 
-export default function DomainManagement() {
+export default function Domain() {
   const { user, can, adVersion } = useApp()
-  const canWrite = can('domain_management', 'write')
+  const canWrite = can('domain', 'write')
   const isSuperadmin = Boolean(user?.isSuperadmin)
 
   const [tab, setTab] = useState('directory')
@@ -18,7 +18,7 @@ export default function DomainManagement() {
   const loadStatus = useCallback(async () => {
     const res = await apiRequest('/api/ad/status')
     if (!res.ok) {
-      setStatusError(res.error || 'Failed to load Domain Management status.')
+      setStatusError(res.error || 'Failed to load Domain status.')
       return
     }
     setStatusError('')
@@ -33,7 +33,7 @@ export default function DomainManagement() {
     <>
       <div className="page-head">
         <div>
-          <h1>Domain Management</h1>
+          <h1>Domain</h1>
           <p>
             Manage Active Directory users, groups, and domain settings
             {status?.configured && status?.dc_host ? ` · DC: ${status.dc_host}` : ''}
@@ -49,7 +49,7 @@ export default function DomainManagement() {
       {!canWrite && (
         <div className="notice warn">
           <Icon name="info" />
-          <span>Your access level for Domain Management is Read, so directory and group actions are view-only.</span>
+          <span>Your access level for Domain is Read, so directory and group actions are view-only.</span>
         </div>
       )}
 
@@ -60,7 +60,7 @@ export default function DomainManagement() {
         </div>
       )}
 
-      <div className="ad-tabs" role="tablist" aria-label="Domain Management sections">
+      <div className="ad-tabs" role="tablist" aria-label="Domain sections">
         <button
           type="button"
           role="tab"

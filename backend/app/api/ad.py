@@ -1,4 +1,4 @@
-"""Active Directory / Domain Management routes (`/api/ad/*`)."""
+"""Active Directory / Domain routes (`/api/ad/*`)."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -21,7 +21,7 @@ from app.schemas.ad import (
 from app.services.ad import ADError, config_service, dn as ad_dn, group_service, user_service
 from app.services.audit_service import record_audit
 
-router = APIRouter(prefix='/api/ad', tags=['Domain Management'])
+router = APIRouter(prefix='/api/ad', tags=['Domain'])
 
 
 def _run(fn, *args, **kwargs):
@@ -33,7 +33,7 @@ def _run(fn, *args, **kwargs):
 
 @router.get('/status')
 def get_ad_status(
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> dict:
     cfg = config_service.load_config()
     return config_service.status_summary(cfg)
@@ -88,7 +88,7 @@ def browse_domain_ous(
 
 @router.get('/ous')
 def get_managed_ous(
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> list[dict]:
     return _run(user_service.list_ous, config_service.load_config())
 
@@ -97,7 +97,7 @@ def get_managed_ous(
 def get_ad_users(
     ou: str,
     sub: bool = False,
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> list[dict]:
     return _run(user_service.list_users, config_service.load_config(), ou, sub)
 
@@ -105,7 +105,7 @@ def get_ad_users(
 @router.get('/users/search')
 def search_ad_users(
     q: str = '',
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> list[dict]:
     return _run(user_service.search_users, config_service.load_config(), q)
 
@@ -113,7 +113,7 @@ def search_ad_users(
 @router.post('/users', status_code=status.HTTP_201_CREATED)
 async def create_ad_user(
     payload: AdUserCreate,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(user_service.create_user, config_service.load_config(), payload.model_dump())
@@ -132,7 +132,7 @@ async def create_ad_user(
 @router.put('/users')
 async def update_ad_user(
     payload: AdUserUpdate,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(
@@ -176,7 +176,7 @@ async def _run_bulk_user_action(
 @router.post('/users/unlock')
 async def unlock_ad_users(
     payload: AdDnList,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> list[dict]:
     return await _run_bulk_user_action('unlock', payload, actor, session)
@@ -185,7 +185,7 @@ async def unlock_ad_users(
 @router.post('/users/enable')
 async def enable_ad_users(
     payload: AdDnList,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> list[dict]:
     return await _run_bulk_user_action('enable', payload, actor, session)
@@ -194,7 +194,7 @@ async def enable_ad_users(
 @router.post('/users/disable')
 async def disable_ad_users(
     payload: AdDnList,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> list[dict]:
     return await _run_bulk_user_action('disable', payload, actor, session)
@@ -203,7 +203,7 @@ async def disable_ad_users(
 @router.post('/users/reset-password')
 async def reset_ad_user_password(
     payload: AdResetPassword,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(
@@ -231,7 +231,7 @@ async def reset_ad_user_password(
 def get_ad_groups(
     ou: str,
     sub: bool = False,
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> list[dict]:
     return _run(group_service.list_groups, config_service.load_config(), ou, sub)
 
@@ -239,7 +239,7 @@ def get_ad_groups(
 @router.get('/groups/detail')
 def get_ad_group_detail(
     dn: str,
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> dict:
     return _run(group_service.get_group, config_service.load_config(), dn)
 
@@ -249,7 +249,7 @@ def search_ad_group_candidates(
     q: str = '',
     kind: str = 'user',
     ou: str = '',
-    _actor: User = Depends(require_permission('domain_management', 'read')),
+    _actor: User = Depends(require_permission('domain', 'read')),
 ) -> list[dict]:
     return _run(group_service.search_candidates, config_service.load_config(), q, kind, ou)
 
@@ -257,7 +257,7 @@ def search_ad_group_candidates(
 @router.post('/groups', status_code=status.HTTP_201_CREATED)
 async def create_ad_group(
     payload: AdGroupCreate,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(group_service.create_group, config_service.load_config(), payload.model_dump())
@@ -276,7 +276,7 @@ async def create_ad_group(
 @router.put('/groups')
 async def update_ad_group(
     payload: AdGroupUpdate,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(
@@ -300,7 +300,7 @@ async def update_ad_group(
 @router.put('/groups/members')
 async def update_ad_group_members(
     payload: AdGroupMembersUpdate,
-    actor: User = Depends(require_permission('domain_management', 'write')),
+    actor: User = Depends(require_permission('domain', 'write')),
     session: Session = Depends(get_session),
 ) -> dict:
     res = _run(

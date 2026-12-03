@@ -5,7 +5,11 @@ import ToastHost from './components/ToastHost'
 import Login from './pages/Login'
 import ChangePassword from './pages/ChangePassword'
 import ItTools from './pages/ItTools'
-import DomainManagement from './pages/DomainManagement'
+import Domain from './pages/Domain'
+import Activity from './pages/Activity'
+import DailyActivities from './pages/DailyActivities'
+import ProjectDetail from './pages/ProjectDetail'
+import Projects from './pages/Projects'
 import Users from './pages/Users'
 import Menus from './pages/Menus'
 import ModulePage from './pages/ModulePage'
@@ -61,17 +65,42 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="/it-tools" element={<ItTools />} />
             <Route
-              path="/it-tools/domain-management"
+              path="/it-tools/domain"
               element={
-                <Guard menu="domain_management">
-                  <DomainManagement />
+                <Guard menu="domain">
+                  <Domain />
+                </Guard>
+              }
+            />
+            <Route path="/activity" element={<Activity />} />
+            <Route
+              path="/activity/daily"
+              element={
+                <Guard menu="daily_activities">
+                  <DailyActivities />
+                </Guard>
+              }
+            />
+            <Route
+              path="/activity/projects"
+              element={
+                <Guard menu="projects">
+                  <Projects />
+                </Guard>
+              }
+            />
+            <Route
+              path="/activity/projects/:projectId"
+              element={
+                <Guard menu="projects">
+                  <ProjectDetail />
                 </Guard>
               }
             />
             <Route
               path="/users"
               element={
-                <Guard menu="user_management">
+                <Guard menu="users">
                   <Users />
                 </Guard>
               }
@@ -79,7 +108,7 @@ export default function App() {
             <Route
               path="/menus"
               element={
-                <Guard menu="menu_management">
+                <Guard menu="menus">
                   <Menus />
                 </Guard>
               }

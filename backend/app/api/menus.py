@@ -1,4 +1,4 @@
-"""Menu listing and Menu Management CRUD routes."""
+"""Menu listing and Menus CRUD routes."""
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ def get_my_menus(
 
 @router.get('/catalog', response_model=list[MenuOut])
 def get_menu_catalog(
-    _actor: User = Depends(require_permission('user_management', 'read')),
+    _actor: User = Depends(require_permission('users', 'read')),
     session: Session = Depends(get_session),
 ) -> list[MenuOut]:
     return [MenuOut.model_validate(m) for m in list_active_menus(session)]
@@ -41,7 +41,7 @@ def get_menu_catalog(
 def get_managed_menus(
     search: str | None = Query(default=None),
     is_active: bool | None = Query(default=None),
-    _actor: User = Depends(require_permission('menu_management', 'read')),
+    _actor: User = Depends(require_permission('menus', 'read')),
     session: Session = Depends(get_session),
 ) -> list[MenuOut]:
     return [MenuOut.model_validate(m) for m in list_all_menus(session, search=search, is_active=is_active)]
@@ -50,7 +50,7 @@ def get_managed_menus(
 @router.post('', response_model=MenuOut, status_code=status.HTTP_201_CREATED)
 async def post_menu(
     payload: MenuCreate,
-    actor: User = Depends(require_permission('menu_management', 'write')),
+    actor: User = Depends(require_permission('menus', 'write')),
     session: Session = Depends(get_session),
 ) -> MenuOut:
     menu = create_menu(session, actor.id, payload)
@@ -62,7 +62,7 @@ async def post_menu(
 async def put_menu(
     menu_id: int,
     payload: MenuUpdate,
-    actor: User = Depends(require_permission('menu_management', 'write')),
+    actor: User = Depends(require_permission('menus', 'write')),
     session: Session = Depends(get_session),
 ) -> MenuOut:
     menu = update_menu(session, actor.id, menu_id, payload)
@@ -73,7 +73,7 @@ async def put_menu(
 @router.patch('/{menu_id}/toggle-active', response_model=MenuOut)
 async def patch_toggle_menu_active(
     menu_id: int,
-    actor: User = Depends(require_permission('menu_management', 'write')),
+    actor: User = Depends(require_permission('menus', 'write')),
     session: Session = Depends(get_session),
 ) -> MenuOut:
     menu = toggle_menu_active(session, actor.id, menu_id)
@@ -84,7 +84,7 @@ async def patch_toggle_menu_active(
 @router.delete('/{menu_id}', response_model=MessageResponse)
 async def remove_menu(
     menu_id: int,
-    actor: User = Depends(require_permission('menu_management', 'write')),
+    actor: User = Depends(require_permission('menus', 'write')),
     session: Session = Depends(get_session),
 ) -> MessageResponse:
     code = delete_menu(session, actor.id, menu_id)

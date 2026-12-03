@@ -8,6 +8,73 @@ erDiagram
     users ||--o{ refresh_tokens : owns
     users ||--o{ audit_logs : "acts in"
 
+    users ||--o{ activities : "assignee_id"
+    users ||--o{ projects : "owner_id"
+    users ||--o{ project_members : "member"
+    projects ||--o{ project_members : has
+    projects ||--o{ project_tasks : "phases & tasks"
+    projects ||--o{ project_files : attachments
+    users ||--o{ project_tasks : "assignee_id"
+    users ||--o{ project_files : "uploaded_by"
+    projects ||--o{ activities : "project_id (optional)"
+
+    activities {
+        int id PK
+        string title
+        text description
+        date activity_date
+        time start_time
+        time end_time
+        enum status "started | in_progress | solved"
+        enum priority "low | medium | high"
+        int assignee_id FK
+        int project_id FK
+        int created_by FK
+        timestamptz closed_at
+    }
+    projects {
+        int id PK
+        string code UK "PRJ-001"
+        string name
+        text description
+        date start_date
+        date due_date
+        enum status "accepted | started | in_progress | completed | cancelled"
+        enum priority
+        int owner_id FK
+        string color
+        int created_by FK
+        timestamptz closed_at
+    }
+    project_members {
+        int id PK
+        int project_id FK
+        int user_id FK
+    }
+    project_tasks {
+        int id PK
+        int project_id FK
+        string phase "Planning | Execution | Monitoring | Closeout | custom"
+        string phase_color "teal | amber | blue | pink | purple | green"
+        string title
+        text description
+        date start_date
+        date due_date
+        enum status "accepted | started | in_progress | completed | cancelled"
+        int assignee_id FK
+        int sort_order
+        timestamptz closed_at
+    }
+    project_files {
+        int id PK
+        int project_id FK
+        string original_name
+        string stored_name
+        string content_type
+        int size_bytes
+        int uploaded_by FK
+        timestamptz created_at
+    }
     users {
         int id PK
         string username UK

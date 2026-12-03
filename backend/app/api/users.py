@@ -1,4 +1,4 @@
-"""User management and per-menu permission routes."""
+"""Users and per-menu permission routes."""
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
@@ -32,7 +32,7 @@ router = APIRouter(prefix='/api/users', tags=['Users'])
 def get_users(
     search: str | None = Query(default=None),
     is_active: bool | None = Query(default=None),
-    _actor: User = Depends(require_permission('user_management', 'read')),
+    _actor: User = Depends(require_permission('users', 'read')),
     session: Session = Depends(get_session),
 ) -> list[UserOut]:
     return [to_user_out(u) for u in list_users(session, search=search, is_active=is_active)]
@@ -41,7 +41,7 @@ def get_users(
 @router.post('', response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def post_user(
     payload: UserCreate,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> UserOut:
     user = create_user(session, actor.id, payload)
@@ -53,7 +53,7 @@ async def post_user(
 async def put_user(
     user_id: int,
     payload: UserUpdate,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> UserOut:
     user, became_inactive = update_user(session, actor.id, user_id, payload)
@@ -68,7 +68,7 @@ async def put_user(
 @router.patch('/{user_id}/toggle-active', response_model=UserOut)
 async def patch_toggle_active(
     user_id: int,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> UserOut:
     user = toggle_user_active(session, actor.id, user_id)
@@ -83,7 +83,7 @@ async def patch_toggle_active(
 @router.delete('/{user_id}', response_model=MessageResponse)
 async def remove_user(
     user_id: int,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> MessageResponse:
     username = delete_user(session, actor.id, user_id)
@@ -95,7 +95,7 @@ async def remove_user(
 @router.post('/{user_id}/reset-password', response_model=ResetPasswordResponse)
 async def post_reset_password(
     user_id: int,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> ResetPasswordResponse:
     user, temp_password = reset_user_password(session, actor.id, user_id)
@@ -108,7 +108,7 @@ async def post_reset_password(
 async def put_permissions(
     user_id: int,
     payload: UserPermissionsUpdate,
-    actor: User = Depends(require_permission('user_management', 'write')),
+    actor: User = Depends(require_permission('users', 'write')),
     session: Session = Depends(get_session),
 ) -> UserOut:
     user = update_user_permissions(session, actor.id, user_id, payload.permissions)

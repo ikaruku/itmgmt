@@ -1,4 +1,4 @@
-"""Menu Management CRUD, permission enforcement, core menu protection, and WebSocket sync tests."""
+"""Menus CRUD, permission enforcement, core menu protection, and WebSocket sync tests."""
 
 from fastapi.testclient import TestClient
 
@@ -6,9 +6,9 @@ from app.models import AccessLevel
 from tests.conftest import auth_headers
 
 
-def test_menu_management_requires_permission(client: TestClient, make_user):
-    make_user('viewer', permissions={'menu_management': AccessLevel.read})
-    make_user('outsider', permissions={'domain_management': AccessLevel.read})
+def test_menus_requires_permission(client: TestClient, make_user):
+    make_user('viewer', permissions={'menus': AccessLevel.read})
+    make_user('outsider', permissions={'domain': AccessLevel.read})
 
     outsider_headers, _ = auth_headers(client, 'outsider')
     assert client.get('/api/menus/manage', headers=outsider_headers).status_code == 403
@@ -87,7 +87,7 @@ def test_admin_can_crud_menus_and_broadcasts_realtime(client: TestClient, make_u
         catalog_codes = {m['code'] for m in client.get('/api/menus/catalog', headers=headers).json()}
         assert 'analytics' not in catalog_codes
         assert 'settings' not in catalog_codes
-        assert 'menu_management' in catalog_codes
+        assert 'menus' in catalog_codes
 
         # Delete custom menu
         deleted = client.delete(f'/api/menus/{menu_id}', headers=headers)
@@ -102,7 +102,7 @@ def test_core_menus_cannot_be_deleted_or_deactivated(client: TestClient, make_us
     all_menus = client.get('/api/menus/manage', headers=headers).json()
     by_code = {m['code']: m for m in all_menus}
 
-    for code in ('user_management', 'menu_management'):
+    for code in ('users', 'menus'):
         mid = by_code[code]['id']
         assert client.patch(f'/api/menus/{mid}/toggle-active', headers=headers).status_code == 400
         assert client.delete(f'/api/menus/{mid}', headers=headers).status_code == 400
@@ -115,9 +115,9 @@ def test_submenu_creation_rules_and_user_visibility(client: TestClient, make_use
     all_menus = client.get('/api/menus/manage', headers=headers).json()
     it_tools = next(m for m in all_menus if m['code'] == 'it_tools')
 
-    # Default seeded child menu Domain Management is linked under IT Tools
-    domain_mgmt = next(m for m in all_menus if m['code'] == 'domain_management')
-    assert domain_mgmt['parent_id'] == it_tools['id']
+    # Default seeded child menu Domain is linked under IT Tools
+    domain_menu = next(m for m in all_menus if m['code'] == 'domain')
+    assert domain_menu['parent_id'] == it_tools['id']
 
     # Retired menus are not seeded
     by_code = {m['code']: m for m in all_menus}
@@ -165,7 +165,7 @@ def test_submenu_creation_rules_and_user_visibility(client: TestClient, make_use
     assert client.delete(f"/api/menus/{it_tools['id']}", headers=headers).status_code == 400
 
     # User granted access ONLY to the sub-menu receives both sub-menu and parent container in /api/menus
-    make_user('domain_viewer', permissions={'domain_management': AccessLevel.read})
+    make_user('domain_viewer', permissions={'domain': AccessLevel.read})
     viewer_headers, _ = auth_headers(client, 'domain_viewer')
     viewer_codes = {m['code'] for m in client.get('/api/menus', headers=viewer_headers).json()}
-    assert viewer_codes == {'it_tools', 'domain_management'}
+    assert viewer_codes == {'it_tools', 'domain'}

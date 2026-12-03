@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import ad, audit, auth, menus, users, ws
+from app.api import activities, ad, audit, auth, menus, projects, users, ws
 from app.core.config import settings
 from app.db.session import get_session
 
@@ -24,6 +24,8 @@ app.include_router(users.router)
 app.include_router(menus.router)
 app.include_router(audit.router)
 app.include_router(ad.router)
+app.include_router(activities.router)
+app.include_router(projects.router)
 app.include_router(ws.router)
 
 

@@ -29,7 +29,9 @@ export default function Layout() {
 
   // Expand only the parent menu matching the current route; auto-collapse when navigating away
   useEffect(() => {
-    const activeChild = visibleMenus.find((m) => m.parentId && m.path === location.pathname)
+    const matchesPath = (path) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
+    const activeChild = visibleMenus.find((m) => m.parentId && matchesPath(m.path))
     if (activeChild?.parentId) {
       setExpandedId(activeChild.parentId)
       return
@@ -37,7 +39,7 @@ export default function Layout() {
     const activeParent = visibleMenus.find(
       (m) =>
         !m.parentId &&
-        m.path === location.pathname &&
+        matchesPath(m.path) &&
         visibleMenus.some((c) => c.parentId === m.id),
     )
     setExpandedId(activeParent ? activeParent.id : null)
@@ -95,8 +97,8 @@ export default function Layout() {
 
   const isDesktopCollapsed = () => sidebarCollapsed && window.innerWidth > 1024
 
-  const canOpenParent = (menu) =>
-    can(menu.code, 'read') || (menu.code === 'it_tools' && (menu.children?.length || 0) > 0)
+  // A parent hub page can be opened with its own Read access or when any child is accessible.
+  const canOpenParent = (menu) => can(menu.code, 'read') || (menu.children?.length || 0) > 0
 
   const toggleExpand = (menuId) => {
     setExpandedId((cur) => (cur === menuId ? null : menuId))

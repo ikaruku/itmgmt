@@ -1,4 +1,4 @@
-"""Menu management business logic (CRUD, sub-menus, and system menu protection)."""
+"""Menu business logic (CRUD, sub-menus, and system menu protection)."""
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
@@ -8,7 +8,7 @@ from app.models import Menu
 from app.schemas.menu import MenuCreate, MenuUpdate
 from app.services.audit_service import record_audit
 
-PROTECTED_MENU_CODES = {'user_management', 'menu_management'}
+PROTECTED_MENU_CODES = {'users', 'menus'}
 
 
 def list_all_menus(session: Session, search: str | None = None, is_active: bool | None = None) -> list[Menu]:

@@ -5,6 +5,7 @@
 backend/.env
 backend/.env.admin
 backend/secrets/
+backend/uploads/
 
 # Python
 __pycache__/

@@ -85,8 +85,8 @@ Aturan backend: alur request selalu **Route -> Service -> Model**. Route tidak b
   - `write`: melihat, menambah, mengubah, menghapus.
 - Superadmin (`isSuperadmin`) selalu punya akses penuh dan tidak bisa dibatasi.
 - **Pengecekan permission wajib di backend.** Pengecekan di frontend hanya untuk mengatur tampilan, bukan keamanan.
-- Permission dikunci pada `menu.code` (misalnya `user_management`). **Jangan ubah `code` menu** yang sudah dipakai.
-- Menambah menu baru bisa langsung lewat halaman **Menu Management** (tersimpan di tabel `menus` PostgreSQL) atau `backend/app/seed.py`. Menu otomatis muncul di sidebar dan di dialog hak akses secara realtime.
+- Permission dikunci pada `menu.code` (misalnya `users`). **Jangan ubah `code` menu** yang sudah dipakai tanpa migrasi Alembic.
+- Menambah menu baru bisa langsung lewat halaman **Menus** (tersimpan di tabel `menus` PostgreSQL) atau `backend/app/seed.py`. Menu otomatis muncul di sidebar dan di dialog hak akses secara realtime.
 - Aturan penjagaan admin:
   - User tidak boleh menghapus atau menonaktifkan dirinya sendiri.
   - Admin aktif terakhir tidak boleh dihapus atau dinonaktifkan.
@@ -146,7 +146,7 @@ Semua perubahan struktur database **harus lewat migration Alembic**, tidak boleh
   - Tidak ada teks judul yang di-hardcode secara statis di komponen, sehingga judul dan inisial logo dapat diubah kapan saja secara instan.
 - **Bahasa Antarmuka (English Standard)**:
   - Seluruh teks tombol, label, placeholder, dialog, toast, dan tabel wajib dalam **Bahasa Inggris** (English).
-  - Contoh: *Sign In*, *User Management*, *Add User*, *Menu Permissions*, *Read*, *Write*, *Business Control Center*, *Export*, dsb.
+  - Contoh: *Sign In*, *Users*, *Add User*, *Menu Permissions*, *Read*, *Write*, *Business Control Center*, *Export*, dsb.
 - **Wajib responsif** dan tetap bagus di laptop, tablet, dan smartphone:
   - Di atas 1024px: sidebar tetap di kiri (bisa expanded 264px atau collapsed 74px).
   - Sampai 1024px: sidebar menjadi drawer penuh, tombol toggle panah desktop otomatis disembunyikan total (`display: none`) dan hanya menyisakan tombol menu garis 3 (hamburger) di topbar, dilengkapi tombol tutup silang (`x`) di dalam drawer.
@@ -202,5 +202,17 @@ Akun awal di database PostgreSQL: `admin` dengan password dari `backend/.env` (`
 - **Bahasa antarmuka**: **Bahasa Inggris (English)** untuk seluruh teks UI. Komunikasi dengan pemilik: Bahasa Indonesia.
 - **Tema**: **Dua mode (Light Mode & Dark Mode)** dengan CSS variables dan tombol toggle di Topbar.
 - **Sidebar**: **Collapsible** (bisa mengecil 74px icon-only dan membesar 264px full width) dengan memori penyimpanan di browser.
-- **Daftar menu default (dikelola dinamis di PostgreSQL via Menu Management)**: IT Tools (Parent) → Domain Management (Child), User Management, Menu Management (`dashboard`, `reports`, `inventory`, `customers` telah dihapus).
-- **Kredensial & konfigurasi backend**: Disimpan melalui `backend/.env` (`ADMIN_DEFAULT_PASSWORD`, `JWT_SECRET`, `POSTGRES_PASSWORD`, serta seluruh parameter Active Directory `AD_DC_HOST`..`AD_BIND_PASSWORD` yang juga bisa dikelola lewat tab Settings oleh superadmin). Library backend tambahan yang disetujui pemilik: `ldap3` untuk koneksi Active Directory.
+- **Daftar menu default (dikelola dinamis di PostgreSQL via Menus)**: IT Tools (Parent) → Domain (Child), Activity (Parent) → Daily Activities, Projects (Child), Users, Menus (`dashboard`, `reports`, `inventory`, `customers` telah dihapus).
+- **Activity**:
+  - Menu code: `activity` (induk), `daily_activities`, `projects` (dan `domain`, `users`, `menus`). Jangan ubah code ini tanpa migrasi.
+  - Status Daily Activities (kode → label UI, English): `started` → Started, `in_progress` → In Progress, `solved` → Solved (`solved` mengisi `closed_at`).
+  - Status Projects (kode → label UI, English): `accepted` → Accepted, `started` → Started, `in_progress` → In Progress, `completed` → Completed, `cancelled` → Cancelled (`completed` dan `cancelled` mengisi `closed_at`). Perpindahan status bebas.
+  - Tabel: `activities`, `projects`, `project_members`, `project_tasks`, `project_files` (migration `0004`, `0005`, `0006`, `0007`). Definisi status/prioritas di `backend/app/models/enums.py` dan `frontend/src/data/workConfig.js` harus selalu sama.
+  - Export Excel: endpoint `GET /api/activities/export`, `GET /api/projects/export`, dan `GET /api/projects/{id}/export` menghasilkan `.xlsx` asli (2 sheet: data + summary) via `backend/app/services/export_service.py` menggunakan Python stdlib (`zipfile`), tanpa library eksternal.
+  - Upload file per project: `POST /api/projects/{id}/files` (multi-file via `python-multipart`), `GET /api/projects/{id}/files/{file_id}/download`, `DELETE /api/projects/{id}/files/{file_id}`. File disimpan di `UPLOAD_DIR` (`backend/uploads/projects/{id}/`) dengan whitelist ekstensi & batas `MAX_UPLOAD_MB` (default 20 MB).
+  - Assignee/owner diambil dari `users` aktif lewat `GET /api/assignable-users` (tidak butuh akses Users).
+  - Daily Activity: 1 assignee. Project: 1 owner + daftar tahapan/tasks (`project_tasks`) dengan assignee per stage yang ditampilkan sebagai Gantt chart di `/activity/projects/:id`. Semua user dengan akses menu melihat semua data (ada filter "My ...").
+  - User yang masih owner project belum ditutup tidak boleh dihapus.
+  - Event realtime: `activity.created|updated|deleted|assigned`, `project.created|updated|deleted|assigned`.
+  - Kalender (`components/activity/CalendarView.jsx`, dengan spanning bar per minggu) dan Gantt chart (`components/activity/ProjectGantt.jsx`) memakai komponen sendiri, tanpa library tambahan.
+- **Kredensial & konfigurasi backend**: Disimpan melalui `backend/.env` (`ADMIN_DEFAULT_PASSWORD`, `JWT_SECRET`, `POSTGRES_PASSWORD`, serta seluruh parameter Active Directory `AD_DC_HOST`..`AD_BIND_PASSWORD` yang juga bisa dikelola lewat tab Settings oleh superadmin). Library backend tambahan yang disetujui pemilik: `ldap3` untuk koneksi Active Directory dan `python-multipart` untuk upload multi-file.

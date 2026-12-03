@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.security import generate_temporary_password, hash_password, validate_password_strength
-from app.models import User, UserMenuPermission
+from app.models import CLOSED_STATUSES, Project, User, UserMenuPermission
 from app.schemas.user import UserCreate, UserUpdate
 from app.services.audit_service import record_audit
 from app.services.auth_service import revoke_user_refresh_tokens
@@ -147,6 +147,17 @@ def delete_user(session: Session, actor_id: int, user_id: int) -> str:
     """Delete a user account after admin safety checks."""
     target = get_user_or_404(session, user_id)
     _ensure_not_self_or_last_admin(session, actor_id, target, 'delete')
+    # A user who still owns an open project cannot be deleted; reassign the project first.
+    open_projects = session.scalar(
+        select(func.count(Project.id)).where(
+            Project.owner_id == target.id, Project.status.notin_(CLOSED_STATUSES)
+        )
+    )
+    if open_projects:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'This user owns {open_projects} open project(s). Reassign them before deleting the user.',
+        )
     username = target.username
     session.delete(target)
     record_audit(session, actor_user_id=actor_id, action='user.deleted', target=username)

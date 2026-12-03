@@ -18,7 +18,7 @@ const formatDate = (iso) => (iso ? dateFmt.format(new Date(iso)) : 'Never')
 
 export default function Users() {
   const { users, user: me, can, toggleActive, deleteUser, resetPassword, toast } = useApp()
-  const canWrite = can('user_management', 'write')
+  const canWrite = can('users', 'write')
 
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
@@ -89,7 +89,7 @@ export default function Users() {
     <>
       <div className="page-head">
         <div>
-          <h1>User Management</h1>
+          <h1>Users</h1>
           <p>Manage accounts and configure permissions per menu (Read or Write).</p>
         </div>
         <div className="page-actions">
