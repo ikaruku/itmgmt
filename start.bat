@@ -26,6 +26,12 @@ if not exist "%~dp0frontend\node_modules" (
   popd
 )
 
+echo Stopping any previous Admin Panel servers...
+taskkill /FI "WINDOWTITLE eq Admin Panel Backend (8000)*" /T /F >nul 2>nul
+taskkill /FI "WINDOWTITLE eq Admin Panel Frontend (5173)*" /T /F >nul 2>nul
+powershell -NoProfile -Command "$list = Get-NetTCPConnection -LocalPort 8000,5173 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess; $py = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' }; $alive = @($py | Select-Object -ExpandProperty ProcessId); $kill = @($list) + @($py | Where-Object { $_.CommandLine -like '*uvicorn app.main:app*' -or ($_.CommandLine -like '*multiprocessing.spawn*' -and ($alive -notcontains $_.ParentProcessId)) } | Select-Object -ExpandProperty ProcessId); $kill | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+timeout /t 1 /nobreak >nul
+
 echo Starting Backend API on port 8000...
 start "Admin Panel Backend (8000)" cmd /k "cd /d "%~dp0backend" && "%BACKEND_PY%" -m uvicorn app.main:app --reload --port 8000"
 

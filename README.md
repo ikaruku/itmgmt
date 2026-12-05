@@ -29,6 +29,12 @@ Template aplikasi web **Admin Panel** siap pakai dengan autentikasi JWT + httpOn
   - Assignee, owner, dan member dipilih dari user aktif yang dibuat di **Users** (endpoint `/api/assignable-users`, cukup punya akses Read di salah satu menu activity).
   - Permission memakai menu `daily_activities` dan `projects` (`Read` / `Write`), ditegakkan di backend. User yang masih menjadi owner project yang belum ditutup tidak bisa dihapus.
   - Realtime: perubahan langsung muncul di semua layar; user yang baru di-assign mendapat notifikasi toast.
+- **Asset Inventory** (menu induk dengan 4 sub-menu):
+  - **Master Data**: kelola **Departments** (tanpa catatan; `Stock in IT` tersedia otomatis sebagai stok sistem), **Categories** (dilengkapi editor **Dynamic Fields** per kategori dengan tipe `Text`/`Number`/`Select`/`Date` dan **Default Value** opsional), **Models**, dan **VLAN** (dilengkapi tombol **Config Prefix** untuk mengatur 2 oktet awal default sehingga *Prefix* 3 oktet otomatis terisi read-only dari nomor VLAN + ringkasan pemakaian IP).
+  - **Asset Baseline**: matriks saldo dengan urutan kolom `Model`, `Category`, `Stock in IT`, daftar Departemen, `Sub Total`, dan `Total`; pencatatan transaksi (`Purchase` dengan input manual kolom *From* langsung masuk ke *Stock in IT*, `Transfer` dari *Stock in IT* atau langsung antar departemen tanpa perlu kembali ke IT, dan `Return` kembali ke *Stock in IT*), **lampiran multi-file bebas tipe**, serta **Export Excel (`.xlsx`)**.
+  - **Asset List**: terisi otomatis dari transaksi **Transfer** di Asset Baseline dengan nilai awal dari *Default Value* kategori (tidak ditambah/dihapus manual; tersedia tombol **Clear Details** sebelum unit di-*Return*), kode otomatis (`AST-0001`), 1 kolom IP patokan (tanpa MAC dan tanpa IP VM VDS), **kolom dinamis sesuai kategori** yang dipilih, serta **Export Excel (`.xlsx`)** mengikuti filter aktif.
+  - **IP Usage**: monitoring pemakaian subnet `/24` (`.1–.254`) gabungan dari Asset List dan entri IP manual (tanpa kolom MAC), deteksi IP duplikat, **Bulk Reserve IP** (range IP) lewat tombol `+ Reserve IP` di bagian atas, reserve per baris/edit/delete IP manual, serta **Export Excel (`.xlsx`)** (satu sheet per subnet + sheet *Summary*).
+  - Permission memakai `inventory_master`, `inventory_baseline`, `inventory_assets`, dan `inventory_ip` (`Read` / `Write`), ditegakkan di backend + disinkronkan realtime lewat WebSocket.
 - **UI Modern, Tema Terang/Gelap & Responsif**:
   - **Light Mode & Dark Mode** persisten dengan CSS variables, tombol toggle di Topbar kanan atas.
   - **Sidebar Collapsible** (`260px` *expanded* / `74px` *collapsed* ikon saja dengan flyout untuk sub-menu), plus menu akun di bagian bawah sidebar.
@@ -118,7 +124,7 @@ npm run build
 | `npm run build` | Membuat bundle produksi di folder `dist/` |
 | `npm run preview` | Menjalankan preview dari folder `dist/` |
 
-### Update dari versi sebelumnya (Activity Management)
+### Update dari versi sebelumnya (Activity & Asset Inventory)
 
 Jalankan migrasi dan seed agar tabel serta menu baru terbentuk:
 ```powershell
@@ -126,7 +132,7 @@ cd backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.seed
 ```
-Lalu beri user non-admin permission **Read/Write** pada *Daily Activities* dan/atau *Projects* lewat User Management.
+Lalu beri user non-admin permission **Read/Write** pada sub-menu yang dibutuhkan lewat halaman **Users**.
 
 ---
 

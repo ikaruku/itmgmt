@@ -202,7 +202,7 @@ Akun awal di database PostgreSQL: `admin` dengan password dari `backend/.env` (`
 - **Bahasa antarmuka**: **Bahasa Inggris (English)** untuk seluruh teks UI. Komunikasi dengan pemilik: Bahasa Indonesia.
 - **Tema**: **Dua mode (Light Mode & Dark Mode)** dengan CSS variables dan tombol toggle di Topbar.
 - **Sidebar**: **Collapsible** (bisa mengecil 74px icon-only dan membesar 264px full width) dengan memori penyimpanan di browser.
-- **Daftar menu default (dikelola dinamis di PostgreSQL via Menus)**: IT Tools (Parent) → Domain (Child), Activity (Parent) → Daily Activities, Projects (Child), Users, Menus (`dashboard`, `reports`, `inventory`, `customers` telah dihapus).
+- **Daftar menu default (dikelola dinamis di PostgreSQL via Menus)**: IT Tools (Parent) → Domain (Child), Activity (Parent) → Daily Activities, Projects (Child), Asset Inventory (Parent) → Master Data, Asset Baseline, Asset List, IP Usage (Child), Users, Menus (`dashboard`, `reports`, `inventory`, `customers` telah dihapus).
 - **Activity**:
   - Menu code: `activity` (induk), `daily_activities`, `projects` (dan `domain`, `users`, `menus`). Jangan ubah code ini tanpa migrasi.
   - Status Daily Activities (kode → label UI, English): `started` → Started, `in_progress` → In Progress, `solved` → Solved (`solved` mengisi `closed_at`).
@@ -216,3 +216,18 @@ Akun awal di database PostgreSQL: `admin` dengan password dari `backend/.env` (`
   - Event realtime: `activity.created|updated|deleted|assigned`, `project.created|updated|deleted|assigned`.
   - Kalender (`components/activity/CalendarView.jsx`, dengan spanning bar per minggu) dan Gantt chart (`components/activity/ProjectGantt.jsx`) memakai komponen sendiri, tanpa library tambahan.
 - **Kredensial & konfigurasi backend**: Disimpan melalui `backend/.env` (`ADMIN_DEFAULT_PASSWORD`, `JWT_SECRET`, `POSTGRES_PASSWORD`, serta seluruh parameter Active Directory `AD_DC_HOST`..`AD_BIND_PASSWORD` yang juga bisa dikelola lewat tab Settings oleh superadmin). Library backend tambahan yang disetujui pemilik: `ldap3` untuk koneksi Active Directory dan `python-multipart` untuk upload multi-file.
+- **Asset Inventory**:
+  - Menu code: `asset_inventory` (induk), `inventory_master`, `inventory_baseline`, `inventory_assets`, `inventory_ip`. Jangan ubah code ini tanpa migrasi.
+  - Tabel (migration `0009` s/d `0014`):
+    - `inv_departments` (tanpa kolom `note`; punya `is_stock` untuk `Stock in IT` yang otomatis dibuat oleh seed/migration `0010` dan tidak bisa dihapus).
+    - `inv_categories` dan `inv_category_fields` (definisi kolom dinamis per kategori: `text`/`number`/`select`/`date`, unit opsional, opsi `select`, `default_value` opsional yang otomatis mengisi aset baru saat Transfer namun tetap dapat dimodifikasi, `is_required`, `sort_order`, `is_active`; field yang sudah memiliki data pada aset dinonaktifkan alih-alih dihapus permanen).
+    - `inv_models` dan `inv_vlans` (UI tab bernama **VLAN**, tombol **Config Prefix** menyimpan 2 oktet awal di `inv_settings` key `vlan_prefix_base`, dan field `Prefix (3 octets)` pada form Add/Edit VLAN terisi otomatis dari `Config Prefix` + `VLAN No.` secara read-only).
+    - `inv_transactions` (hanya `purchase`, `transfer`, `return`; `purchase` selalu masuk `Stock in IT` dengan kolom `source_name` untuk input manual sumber/vendor *From*; `transfer` mendukung dari `Stock in IT` maupun **transfer langsung antar departemen** tanpa perlu kembali ke `Stock in IT`; `return` kembali ke `Stock in IT`).
+    - `inv_transaction_files` (lampiran multi-file bebas tipe untuk `purchase`, `transfer`, `return` di `UPLOAD_DIR/inventory/transactions/{id}/`, diunduh paksa sebagai `attachment`).
+    - `inv_assets` (diisi otomatis dari Baseline `transfer`, tidak ditambah/dihapus manual; `Department` dan `Model` read-only di modal Edit Asset List dan tersedia tombol **Clear Details**; 1 kolom `ip_address` patokan tanpa `mac_address` dan tanpa `ip_vm_vds`, kolom `attributes` JSONB untuk nilai dinamis kategori). Return ke `Stock in IT` hanya memangkas aset placeholder yang kosong atau masih berisi nilai default kategori tanpa modifikasi; aset yang sudah dimodifikasi/diisi harus di-clear terlebih dahulu.
+    - `inv_ip_entries` (`ip`, `department`, `description`, `ip_type`, `ad_user`, `remark` — **tanpa kolom `mac`**).
+    - `inv_settings` (key-value konfigurasi modul inventory, misalnya `vlan_prefix_base`).
+  - Matriks Asset Baseline: baris (turun ke bawah) = **Model**, kolom (ke kanan) = **`Category`**, **`Stock in IT`**, **Daftar Departemen**, **`Sub Total`**, dan **`Total`**.
+  - Export Excel: **Asset Baseline** (`GET /api/inventory/baseline/export`), **Asset List** (`GET /api/inventory/assets/export`, mengikuti filter aktif dan menyertakan kolom dinamis kategori), dan **IP Usage** (`GET /api/inventory/ip/export`, satu sheet per subnet bernama `<prefix>.0 - <label>` berisi `.1–.254` sesuai kolom tabel + sheet `Summary`) memakai Python stdlib (`zipfile`), tanpa import/sync Excel.
+  - IP Usage: gabungan IP dari Asset List (`inv_assets.ip_address`) dan entri manual (`inv_ip_entries`), tanpa kolom `MAC`. Tombol `+ Reserve IP` di bagian atas halaman digunakan untuk **Bulk Reserve IP** (range `start_ip`–`end_ip` dalam satu subnet `/24`, dengan opsi melewati IP yang sudah terpakai); tombol `Reserve` pada baris tabel digunakan untuk reserve 1 IP spesifik.
+  - Event realtime: `inventory.master.changed`, `inventory.baseline.changed`, `inventory.asset.changed`, `inventory.ip.changed`.

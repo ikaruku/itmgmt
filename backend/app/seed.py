@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import Menu, User
+from app.services.inventory.common import get_stock_dept
 
 # Core default menus. Admins can manage all menus via Menus in the UI.
 # Never change an existing `code` because permissions are keyed by `menu.code`.
@@ -38,6 +39,45 @@ MENUS = [
         'icon': 'layers',
         'group_name': 'Main Menu',
         'parent_code': 'activity',
+    },
+    {
+        'code': 'asset_inventory',
+        'name': 'Asset Inventory',
+        'path': '/asset-inventory',
+        'icon': 'grid',
+        'group_name': 'Main Menu',
+    },
+    {
+        'code': 'inventory_master',
+        'name': 'Master Data',
+        'path': '/asset-inventory/master-data',
+        'icon': 'layers',
+        'group_name': 'Main Menu',
+        'parent_code': 'asset_inventory',
+    },
+    {
+        'code': 'inventory_baseline',
+        'name': 'Asset Baseline',
+        'path': '/asset-inventory/baseline',
+        'icon': 'refresh',
+        'group_name': 'Main Menu',
+        'parent_code': 'asset_inventory',
+    },
+    {
+        'code': 'inventory_assets',
+        'name': 'Asset List',
+        'path': '/asset-inventory/assets',
+        'icon': 'package',
+        'group_name': 'Main Menu',
+        'parent_code': 'asset_inventory',
+    },
+    {
+        'code': 'inventory_ip',
+        'name': 'IP Usage',
+        'path': '/asset-inventory/ip-usage',
+        'icon': 'globe',
+        'group_name': 'Main Menu',
+        'parent_code': 'asset_inventory',
     },
     {'code': 'users', 'name': 'Users', 'path': '/users', 'icon': 'users', 'group_name': 'Administration'},
     {'code': 'menus', 'name': 'Menus', 'path': '/menus', 'icon': 'layers', 'group_name': 'Administration'},
@@ -96,6 +136,7 @@ def main() -> None:
     with SessionLocal() as session:
         seed_menus(session)
         created = seed_admin(session)
+        get_stock_dept(session)
         session.commit()
     print('Menus seeded.')
     print('Admin account created (password is in backend/.env).' if created else 'Admin account already exists.')

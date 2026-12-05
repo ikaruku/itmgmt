@@ -55,6 +55,8 @@ export function AppProvider({ children }) {
   // Bumped when the server reports an activity change; pages refetch when it changes.
   const [activityVersion, setActivityVersion] = useState(0)
   const [projectVersion, setProjectVersion] = useState(0)
+  // Bumped on any inventory.* event; inventory pages refetch when it changes.
+  const [inventoryVersion, setInventoryVersion] = useState(0)
   const [theme, setTheme] = useState(readTheme)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed)
 
@@ -281,6 +283,10 @@ export function AppProvider({ children }) {
             toast(`You were added to project "${payload?.title}".`, 'info')
           }
           setProjectVersion((v) => v + 1)
+        }
+
+        if (type.startsWith('inventory.')) {
+          setInventoryVersion((v) => v + 1)
         }
       }
 
@@ -519,6 +525,7 @@ export function AppProvider({ children }) {
     adVersion,
     activityVersion,
     projectVersion,
+    inventoryVersion,
     theme,
     toggleTheme,
     sidebarCollapsed,

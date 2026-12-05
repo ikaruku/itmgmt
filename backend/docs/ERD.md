@@ -18,6 +18,18 @@ erDiagram
     users ||--o{ project_files : "uploaded_by"
     projects ||--o{ activities : "project_id (optional)"
 
+    inv_categories ||--o{ inv_category_fields : "dynamic fields"
+    inv_categories ||--o{ inv_models : categorizes
+    inv_departments ||--o{ inv_transactions : "from_dept_id"
+    inv_departments ||--o{ inv_transactions : "to_dept_id"
+    inv_models ||--o{ inv_transactions : model_id
+    inv_transactions ||--o{ inv_transaction_files : attachments
+    users ||--o{ inv_transactions : created_by
+    users ||--o{ inv_transaction_files : uploaded_by
+    inv_departments ||--o{ inv_assets : department_id
+    inv_vlans ||--o{ inv_assets : vlan_id
+    inv_models ||--o{ inv_assets : model_id
+
     activities {
         int id PK
         string title
@@ -119,6 +131,93 @@ erDiagram
         string target
         jsonb detail
         timestamptz created_at
+    }
+    inv_departments {
+        int id PK
+        string name UK
+        bool is_stock
+    }
+    inv_categories {
+        int id PK
+        string name UK
+    }
+    inv_category_fields {
+        int id PK
+        int category_id FK
+        string key "UK with category_id"
+        string label
+        string field_type "text | number | select | date"
+        string unit
+        jsonb options
+        string default_value
+        bool is_required
+        int sort_order
+        bool is_active
+    }
+    inv_models {
+        int id PK
+        string name UK
+        int category_id FK
+    }
+    inv_vlans {
+        int id PK
+        string name UK
+        string vlan_no
+        string prefix UK
+        text note
+    }
+    inv_transactions {
+        int id PK
+        date tx_date
+        string tx_type "purchase | transfer | return"
+        int from_dept_id FK
+        int to_dept_id FK
+        string source_name "vendor for purchase"
+        int model_id FK
+        int qty
+        string reference
+        text notes
+        int created_by FK
+        timestamptz created_at
+    }
+    inv_transaction_files {
+        int id PK
+        int transaction_id FK
+        string original_name
+        string stored_name
+        string content_type
+        int size_bytes
+        int uploaded_by FK
+        timestamptz created_at
+    }
+    inv_assets {
+        int id PK
+        string asset_code UK "AST-0001"
+        string area
+        int department_id FK
+        int vlan_id FK
+        int model_id FK
+        string user_name
+        string ad_user
+        string ip_address
+        jsonb attributes "dynamic category values"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    inv_ip_entries {
+        int id PK
+        string ip UK
+        string department
+        text description
+        string ip_type
+        string ad_user
+        text remark
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    inv_settings {
+        string key PK
+        string value
     }
 ```
 

@@ -8,6 +8,11 @@ import ItTools from './pages/ItTools'
 import Domain from './pages/Domain'
 import Activity from './pages/Activity'
 import DailyActivities from './pages/DailyActivities'
+import AssetInventory from './pages/AssetInventory'
+import InventoryMaster from './pages/InventoryMaster'
+import InventoryBaseline from './pages/InventoryBaseline'
+import InventoryAssets from './pages/InventoryAssets'
+import InventoryIp from './pages/InventoryIp'
 import ProjectDetail from './pages/ProjectDetail'
 import Projects from './pages/Projects'
 import Users from './pages/Users'
@@ -94,6 +99,39 @@ export default function App() {
               element={
                 <Guard menu="projects">
                   <ProjectDetail />
+                </Guard>
+              }
+            />
+            <Route path="/asset-inventory" element={<AssetInventory />} />
+            <Route
+              path="/asset-inventory/master-data"
+              element={
+                <Guard menu="inventory_master">
+                  <InventoryMaster />
+                </Guard>
+              }
+            />
+            <Route
+              path="/asset-inventory/baseline"
+              element={
+                <Guard menu="inventory_baseline">
+                  <InventoryBaseline />
+                </Guard>
+              }
+            />
+            <Route
+              path="/asset-inventory/assets"
+              element={
+                <Guard menu="inventory_assets">
+                  <InventoryAssets />
+                </Guard>
+              }
+            />
+            <Route
+              path="/asset-inventory/ip-usage"
+              element={
+                <Guard menu="inventory_ip">
+                  <InventoryIp />
                 </Guard>
               }
             />
