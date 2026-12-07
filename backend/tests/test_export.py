@@ -55,6 +55,8 @@ def test_export_activities_content_and_filters(client, make_user):
     worker = make_user('dev1')
     headers, _ = auth_headers(client, 'writer')
 
+    cat_id = client.post('/api/activity-categories', json={'name': 'Disaster Recovery'}, headers=headers).json()['id']
+
     client.post(
         '/api/activities',
         json={
@@ -64,6 +66,7 @@ def test_export_activities_content_and_filters(client, make_user):
             'status': 'solved',
             'priority': 'high',
             'assignee_id': worker.id,
+            'category_id': cat_id,
         },
         headers=headers,
     )
@@ -73,13 +76,18 @@ def test_export_activities_content_and_filters(client, make_user):
         headers=headers,
     )
 
-    res = client.get('/api/activities/export?from=2026-12-01&to=2026-12-31&status=solved', headers=headers)
+    res = client.get(
+        f'/api/activities/export?from=2026-12-01&to=2026-12-31&status=solved&category_id={cat_id}',
+        headers=headers,
+    )
     assert res.status_code == 200
     assert 'daily-activities-2026-12-01_to_2026-12-31.xlsx' in res.headers['content-disposition']
 
     sheets = _read_xlsx(res.content)
     sheet1 = sheets['xl/worksheets/sheet1.xml']
     sheet2 = sheets['xl/worksheets/sheet2.xml']
+    assert 'Category' in sheet1
+    assert 'Disaster Recovery' in sheet1
     assert 'Backup DB &amp; Verify &lt;Prod&gt;' in sheet1
     assert 'Solved' in sheet1
     assert 'Outside Range' not in sheet1

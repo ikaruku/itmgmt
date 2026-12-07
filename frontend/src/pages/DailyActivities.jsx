@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../store/AppContext'
-import { changeActivityStatus, exportActivitiesExcel, fetchActivities, removeActivity } from '../api/activities'
+import {
+  changeActivityStatus,
+  exportActivitiesExcel,
+  fetchActivities,
+  fetchActivityCategories,
+  removeActivity,
+} from '../api/activities'
 import { ACTIVITY_STATUSES } from '../data/workConfig'
 import { formatDay, fromISO, getRange, shiftCursor, toISO } from '../utils/dateHelpers'
 import Avatar from '../components/Avatar'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
+import ActivityCategoriesModal from '../components/activity/ActivityCategoriesModal'
 import ActivityFormModal from '../components/activity/ActivityFormModal'
 import CalendarView from '../components/activity/CalendarView'
 import ExportReportModal from '../components/activity/ExportReportModal'
@@ -37,13 +44,15 @@ export default function DailyActivities() {
   const [mode, setMode] = useState('month') // calendar mode: 'month' | 'week'
   const [cursor, setCursor] = useState(() => new Date())
   const [items, setItems] = useState([])
+  const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
   const [mineOnly, setMineOnly] = useState(false)
-  const [dialog, setDialog] = useState(null) // { type: 'form' | 'confirm', ... }
+  const [dialog, setDialog] = useState(null) // { type: 'form' | 'categories' | 'export' | 'confirm', ... }
 
   // List view shows the calendar month; calendar view shows the grid for its mode.
   const rangeView = view === 'list' ? 'list' : mode
@@ -60,20 +69,29 @@ export default function DailyActivities() {
     setLoading(false)
   }, [from, to])
 
+  const loadCategories = useCallback(async () => {
+    const res = await fetchActivityCategories()
+    if (res.ok) setCategories(res.items)
+  }, [])
+
   // Reload when the period changes or the server announces an activity change (realtime).
   useEffect(() => {
     load()
-  }, [load, activityVersion])
+    loadCategories()
+  }, [load, loadCategories, activityVersion])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return items.filter((a) => {
       if (statusFilter !== 'all' && a.status !== statusFilter) return false
+      if (categoryFilter !== 'all' && String(a.category?.id ?? '') !== categoryFilter) return false
       if (mineOnly && a.assignee?.id !== user.id) return false
       if (!q) return true
-      return [a.title, a.description, a.assignee?.fullName].some((v) => (v || '').toLowerCase().includes(q))
+      return [a.title, a.description, a.assignee?.fullName, a.category?.name].some((v) =>
+        (v || '').toLowerCase().includes(q),
+      )
     })
-  }, [items, query, statusFilter, mineOnly, user.id])
+  }, [items, query, statusFilter, categoryFilter, mineOnly, user.id])
 
   const calendarItems = useMemo(
     () =>
@@ -83,6 +101,7 @@ export default function DailyActivities() {
         start: a.date,
         end: a.date,
         status: a.status,
+        color: a.category?.color || 'gray',
         time: a.startTime,
         raw: a,
       })),
@@ -135,6 +154,9 @@ export default function DailyActivities() {
         <div className="page-actions">
           <button className="btn" onClick={() => setDialog({ type: 'export' })}>
             <Icon name="download" /> Export Excel
+          </button>
+          <button className="btn" onClick={() => setDialog({ type: 'categories' })}>
+            <Icon name="layers" /> Categories
           </button>
           <button
             className="btn btn-primary"
@@ -199,6 +221,19 @@ export default function DailyActivities() {
               </option>
             ))}
           </select>
+          <select
+            className="select"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter category"
+          >
+            <option value="all">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                {c.name}
+              </option>
+            ))}
+          </select>
           <label className="switch">
             <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
             <span className="track" />
@@ -231,6 +266,7 @@ export default function DailyActivities() {
               <thead>
                 <tr>
                   <th>Activity</th>
+                  <th>Category</th>
                   <th>Date</th>
                   <th>Assignee</th>
                   <th>Priority</th>
@@ -244,6 +280,15 @@ export default function DailyActivities() {
                     <td className="cell-main" data-label="Activity">
                       <strong>{a.title}</strong>
                       {a.description && <small className="cell-note">{a.description}</small>}
+                    </td>
+                    <td data-label="Category">
+                      {a.category ? (
+                        <span className={`badge category-badge color-${a.category.color || 'green'}`}>
+                          <i className="dot" /> {a.category.name}
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
                     </td>
                     <td data-label="Date">
                       {formatDay(a.date)}
@@ -303,10 +348,17 @@ export default function DailyActivities() {
         )}
       </section>
 
-      <p className="legend" aria-label="Status legend">
-        {ACTIVITY_STATUSES.map((s) => (
-          <StatusBadge key={s.value} status={s.value} />
+      <p className="legend" aria-label="Category legend">
+        {categories.map((c) => (
+          <span key={c.id} className={`badge category-badge color-${c.color || 'green'}`}>
+            <i className="dot" /> {c.name}
+          </span>
         ))}
+        {filtered.some((a) => !a.category) && (
+          <span className="badge category-badge color-gray">
+            <i className="dot" /> Uncategorized
+          </span>
+        )}
       </p>
 
       {dialog?.type === 'form' && (
@@ -314,9 +366,24 @@ export default function DailyActivities() {
           editing={dialog.editing}
           defaultDate={dialog.defaultDate}
           users={assignableUsers}
+          categories={categories}
           readOnly={!canWrite}
           onClose={close}
-          onSaved={load}
+          onSaved={() => {
+            load()
+            loadCategories()
+          }}
+        />
+      )}
+      {dialog?.type === 'categories' && (
+        <ActivityCategoriesModal
+          categories={categories}
+          readOnly={!canWrite}
+          onClose={close}
+          onSaved={() => {
+            loadCategories()
+            load()
+          }}
         />
       )}
       {dialog?.type === 'export' && (
@@ -324,12 +391,13 @@ export default function DailyActivities() {
           title="Export Daily Activities"
           defaultFrom={from}
           defaultTo={to}
-          hasActiveFilters={Boolean(query.trim() || statusFilter !== 'all' || mineOnly)}
+          hasActiveFilters={Boolean(query.trim() || statusFilter !== 'all' || categoryFilter !== 'all' || mineOnly)}
           onExport={({ from: exFrom, to: exTo, applyFilters }) =>
             exportActivitiesExcel({
               from: exFrom,
               to: exTo,
               status: applyFilters ? statusFilter : undefined,
+              categoryId: applyFilters ? categoryFilter : undefined,
               assigneeId: applyFilters && mineOnly ? user.id : undefined,
               search: applyFilters ? query : undefined,
             })

@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.models.enums import ActivityStatus, Priority
+from app.models.enums import CATEGORY_COLORS, ActivityStatus, Priority
 
 
 class AssignableUser(BaseModel):
@@ -27,6 +27,32 @@ class ProjectRef(BaseModel):
     name: str
 
 
+class CategoryRef(BaseModel):
+    id: int
+    name: str
+    color: str = 'green'
+
+
+class ActivityCategoryIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    color: str = Field(default='green', max_length=20)
+
+    @field_validator('color')
+    @classmethod
+    def check_color(cls, value: str) -> str:
+        clean = value.strip().lower()
+        if clean not in CATEGORY_COLORS:
+            raise ValueError(f'Color must be one of: {", ".join(CATEGORY_COLORS)}.')
+        return clean
+
+
+class ActivityCategoryOut(BaseModel):
+    id: int
+    name: str
+    color: str = 'green'
+    used: int = 0
+
+
 class ActivityBase(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=5000)
@@ -37,6 +63,7 @@ class ActivityBase(BaseModel):
     priority: Priority = Priority.medium
     assignee_id: int | None = None
     project_id: int | None = None
+    category_id: int | None = None
 
     @field_validator('title')
     @classmethod
@@ -76,6 +103,7 @@ class ActivityOut(BaseModel):
     priority: Priority
     assignee: UserRef | None
     project: ProjectRef | None
+    category: CategoryRef | None = None
     created_by: int | None
     closed_at: datetime | None
     created_at: datetime

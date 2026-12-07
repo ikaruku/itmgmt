@@ -17,6 +17,7 @@ erDiagram
     users ||--o{ project_tasks : "assignee_id"
     users ||--o{ project_files : "uploaded_by"
     projects ||--o{ activities : "project_id (optional)"
+    activity_categories ||--o{ activities : "category_id (optional)"
 
     inv_categories ||--o{ inv_category_fields : "dynamic fields"
     inv_categories ||--o{ inv_models : categorizes
@@ -41,8 +42,14 @@ erDiagram
         enum priority "low | medium | high"
         int assignee_id FK
         int project_id FK
+        int category_id FK
         int created_by FK
         timestamptz closed_at
+    }
+    activity_categories {
+        int id PK
+        string name UK "Support User | Monthly | Troubleshooting"
+        string color "green | teal | blue | purple | amber | pink | red | gray"
     }
     projects {
         int id PK

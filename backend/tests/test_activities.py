@@ -86,3 +86,76 @@ def test_end_time_before_start_time_rejected(client, make_user):
         '/api/activities', json={**PAYLOAD, 'start_time': '10:00:00', 'end_time': '09:00:00'}, headers=headers
     )
     assert res.status_code == 422
+
+
+def test_activity_categories_crud_filter_and_guard(client, make_user):
+    make_user('reader', permissions={'daily_activities': AccessLevel.read})
+    writer_headers, _ = auth_headers(client, _writer(make_user))
+    reader_headers, _ = auth_headers(client, 'reader')
+
+    listed = client.get('/api/activity-categories', headers=reader_headers)
+    assert listed.status_code == 200
+    by_name = {c['name']: c for c in listed.json()}
+    assert {'Support User', 'Monthly', 'Troubleshooting'}.issubset(by_name.keys())
+    assert by_name['Support User']['color'] == 'green'
+
+    # Read-only users cannot mutate categories.
+    assert client.post('/api/activity-categories', json={'name': 'Audit'}, headers=reader_headers).status_code == 403
+
+    # Invalid color token is rejected.
+    bad_color = client.post(
+        '/api/activity-categories',
+        json={'name': 'Invalid Color', 'color': 'neon'},
+        headers=writer_headers,
+    )
+    assert bad_color.status_code == 422
+
+    created = client.post(
+        '/api/activity-categories',
+        json={'name': '  Network Upgrade  ', 'color': 'purple'},
+        headers=writer_headers,
+    )
+    assert created.status_code == 201
+    cat_id = created.json()['id']
+    assert created.json()['name'] == 'Network Upgrade'
+    assert created.json()['color'] == 'purple'
+
+    # Case-insensitive duplicate is rejected.
+    dup = client.post('/api/activity-categories', json={'name': 'network upgrade'}, headers=writer_headers)
+    assert dup.status_code == 409
+
+    renamed = client.put(
+        f'/api/activity-categories/{cat_id}',
+        json={'name': 'Core Upgrade', 'color': 'teal'},
+        headers=writer_headers,
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()['name'] == 'Core Upgrade'
+    assert renamed.json()['color'] == 'teal'
+
+    # Assign to an activity and filter by category_id.
+    act = client.post(
+        '/api/activities',
+        json={**PAYLOAD, 'category_id': cat_id},
+        headers=writer_headers,
+    )
+    assert act.status_code == 201
+    act_id = act.json()['id']
+    assert act.json()['category']['name'] == 'Core Upgrade'
+    assert act.json()['category']['color'] == 'teal'
+
+    filtered = client.get(f'/api/activities?category_id={cat_id}', headers=reader_headers).json()
+    assert [a['id'] for a in filtered] == [act_id]
+
+    # Category in use cannot be deleted.
+    assert client.delete(f'/api/activity-categories/{cat_id}', headers=writer_headers).status_code == 409
+
+    # Clear category from the activity, then delete succeeds.
+    cleared = client.put(
+        f'/api/activities/{act_id}',
+        json={**PAYLOAD, 'category_id': None},
+        headers=writer_headers,
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()['category'] is None
+    assert client.delete(f'/api/activity-categories/{cat_id}', headers=writer_headers).status_code == 200

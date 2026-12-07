@@ -6,14 +6,25 @@ from fastapi import HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import ACTIVITY_CLOSED_STATUSES, Activity, ActivityStatus, Project, User
-from app.schemas.activity import ActivityCreate, ActivityOut, ActivityUpdate, ProjectRef, UserRef
+from sqlalchemy import func
+from app.models import ACTIVITY_CLOSED_STATUSES, Activity, ActivityCategory, ActivityStatus, Project, User
+from app.schemas.activity import (
+    ActivityCategoryIn,
+    ActivityCategoryOut,
+    ActivityCreate,
+    ActivityOut,
+    ActivityUpdate,
+    CategoryRef,
+    ProjectRef,
+    UserRef,
+)
 from app.services.audit_service import record_audit
 
 
 def to_activity_out(activity: Activity) -> ActivityOut:
     assignee = activity.assignee
     project = activity.project
+    category = activity.category
     return ActivityOut(
         id=activity.id,
         title=activity.title,
@@ -27,6 +38,7 @@ def to_activity_out(activity: Activity) -> ActivityOut:
         if assignee
         else None,
         project=ProjectRef(id=project.id, code=project.code, name=project.name) if project else None,
+        category=CategoryRef(id=category.id, name=category.name, color=category.color) if category else None,
         created_by=activity.created_by,
         closed_at=activity.closed_at,
         created_at=activity.created_at,
@@ -35,7 +47,11 @@ def to_activity_out(activity: Activity) -> ActivityOut:
 
 
 def _query():
-    return select(Activity).options(selectinload(Activity.assignee), selectinload(Activity.project))
+    return select(Activity).options(
+        selectinload(Activity.assignee),
+        selectinload(Activity.project),
+        selectinload(Activity.category),
+    )
 
 
 def _apply_status(activity: Activity, new_status: ActivityStatus) -> None:
@@ -44,13 +60,17 @@ def _apply_status(activity: Activity, new_status: ActivityStatus) -> None:
     activity.closed_at = datetime.now(timezone.utc) if new_status in ACTIVITY_CLOSED_STATUSES else None
 
 
-def _check_references(session: Session, assignee_id: int | None, project_id: int | None) -> None:
+def _check_references(
+    session: Session, assignee_id: int | None, project_id: int | None, category_id: int | None = None
+) -> None:
     if assignee_id is not None:
         user = session.scalar(select(User).where(User.id == assignee_id, User.is_active.is_(True)))
         if user is None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Assignee must be an active user.')
     if project_id is not None and session.get(Project, project_id) is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Project not found.')
+    if category_id is not None and session.get(ActivityCategory, category_id) is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Category not found.')
 
 
 def list_activities(
@@ -60,6 +80,7 @@ def list_activities(
     status_filter: ActivityStatus | None = None,
     assignee_id: int | None = None,
     project_id: int | None = None,
+    category_id: int | None = None,
     search: str | None = None,
 ) -> list[Activity]:
     """List activities; `date_from`/`date_to` make it usable for calendar ranges and exports."""
@@ -74,6 +95,8 @@ def list_activities(
         stmt = stmt.where(Activity.assignee_id == assignee_id)
     if project_id:
         stmt = stmt.where(Activity.project_id == project_id)
+    if category_id:
+        stmt = stmt.where(Activity.category_id == category_id)
     if search and search.strip():
         pattern = f'%{search.strip()}%'
         stmt = stmt.where(or_(Activity.title.ilike(pattern), Activity.description.ilike(pattern)))
@@ -88,7 +111,7 @@ def get_activity_or_404(session: Session, activity_id: int) -> Activity:
 
 
 def create_activity(session: Session, actor_id: int, payload: ActivityCreate) -> Activity:
-    _check_references(session, payload.assignee_id, payload.project_id)
+    _check_references(session, payload.assignee_id, payload.project_id, payload.category_id)
     data = payload.model_dump(exclude={'status'})
     activity = Activity(created_by=actor_id, **data)
     _apply_status(activity, payload.status)
@@ -110,7 +133,7 @@ def update_activity(
 ) -> tuple[Activity, int | None]:
     """Update an activity. Returns (activity, new_assignee_id) where new_assignee_id is set only if it changed."""
     activity = get_activity_or_404(session, activity_id)
-    _check_references(session, payload.assignee_id, payload.project_id)
+    _check_references(session, payload.assignee_id, payload.project_id, payload.category_id)
 
     previous_assignee = activity.assignee_id
     for key, value in payload.model_dump(exclude={'status'}).items():
@@ -157,3 +180,95 @@ def delete_activity(session: Session, actor_id: int, activity_id: int) -> str:
 def list_assignable_users(session: Session) -> list[User]:
     """Active login users that can be chosen as assignee / member."""
     return list(session.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name.asc())).all())
+
+
+def _clean_category_name(raw_name: str) -> str:
+    clean = raw_name.strip()
+    if not clean:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Category name is required.')
+    return clean
+
+
+def list_categories(session: Session) -> list[ActivityCategoryOut]:
+    stmt = (
+        select(ActivityCategory, func.count(Activity.id))
+        .outerjoin(Activity, Activity.category_id == ActivityCategory.id)
+        .group_by(ActivityCategory.id)
+        .order_by(ActivityCategory.name.asc())
+    )
+    rows = session.execute(stmt).all()
+    return [ActivityCategoryOut(id=cat.id, name=cat.name, color=cat.color, used=int(used or 0)) for cat, used in rows]
+
+
+def create_category(session: Session, actor_id: int, payload: ActivityCategoryIn) -> ActivityCategoryOut:
+    name = _clean_category_name(payload.name)
+    duplicate = session.scalar(select(ActivityCategory).where(func.lower(ActivityCategory.name) == name.lower()))
+    if duplicate is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='Category name already exists.')
+    category = ActivityCategory(name=name, color=payload.color)
+    session.add(category)
+    session.flush()
+    record_audit(
+        session,
+        actor_user_id=actor_id,
+        action='activity.category_created',
+        target=category.name,
+        detail={'id': category.id, 'color': category.color},
+    )
+    session.commit()
+    session.refresh(category)
+    return ActivityCategoryOut(id=category.id, name=category.name, color=category.color, used=0)
+
+
+def update_category(
+    session: Session, actor_id: int, category_id: int, payload: ActivityCategoryIn
+) -> ActivityCategoryOut:
+    category = session.get(ActivityCategory, category_id)
+    if category is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Category not found.')
+    name = _clean_category_name(payload.name)
+    duplicate = session.scalar(
+        select(ActivityCategory).where(
+            ActivityCategory.id != category_id,
+            func.lower(ActivityCategory.name) == name.lower(),
+        )
+    )
+    if duplicate is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='Category name already exists.')
+    old_name = category.name
+    old_color = category.color
+    category.name = name
+    category.color = payload.color
+    record_audit(
+        session,
+        actor_user_id=actor_id,
+        action='activity.category_updated',
+        target=category.name,
+        detail={'id': category.id, 'from': old_name, 'to': category.name, 'from_color': old_color, 'color': category.color},
+    )
+    session.commit()
+    used = int(session.scalar(select(func.count(Activity.id)).where(Activity.category_id == category_id)) or 0)
+    return ActivityCategoryOut(id=category.id, name=category.name, color=category.color, used=used)
+
+
+def delete_category(session: Session, actor_id: int, category_id: int) -> str:
+    category = session.get(ActivityCategory, category_id)
+    if category is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Category not found.')
+    used = int(session.scalar(select(func.count(Activity.id)).where(Activity.category_id == category_id)) or 0)
+    if used > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f'Category "{category.name}" is used by {used} activity(ies) and cannot be deleted.',
+        )
+    name = category.name
+    session.delete(category)
+    record_audit(
+        session,
+        actor_user_id=actor_id,
+        action='activity.category_deleted',
+        target=name,
+        detail={'id': category_id},
+    )
+    session.commit()
+    return name

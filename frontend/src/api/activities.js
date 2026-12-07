@@ -15,6 +15,7 @@ export function normalizeActivity(a) {
       ? { id: a.assignee.id, username: a.assignee.username, fullName: a.assignee.full_name }
       : null,
     project: a.project ? { id: a.project.id, code: a.project.code, name: a.project.name } : null,
+    category: a.category ? { id: a.category.id, name: a.category.name, color: a.category.color || 'green' } : null,
     closedAt: a.closed_at,
   }
 }
@@ -29,6 +30,7 @@ const toBody = (form) => ({
   priority: form.priority,
   assignee_id: form.assigneeId ? Number(form.assigneeId) : null,
   project_id: form.projectId ? Number(form.projectId) : null,
+  category_id: form.categoryId ? Number(form.categoryId) : null,
 })
 
 export async function fetchActivities(from, to) {
@@ -46,16 +48,31 @@ export const changeActivityStatus = (id, status) =>
 
 export const removeActivity = (id) => apiRequest(`/api/activities/${id}`, { method: 'DELETE' })
 
-export function exportActivitiesExcel({ from, to, status, assigneeId, search } = {}) {
+export function exportActivitiesExcel({ from, to, status, categoryId, assigneeId, search } = {}) {
   const params = new URLSearchParams()
   if (from) params.set('from', from)
   if (to) params.set('to', to)
   if (status && status !== 'all') params.set('status', status)
+  if (categoryId && categoryId !== 'all') params.set('category_id', String(categoryId))
   if (assigneeId) params.set('assignee_id', String(assigneeId))
   if (search && search.trim()) params.set('search', search.trim())
   const qs = params.toString()
   return apiDownload(`/api/activities/export${qs ? `?${qs}` : ''}`, 'daily-activities-report.xlsx')
 }
+
+export async function fetchActivityCategories() {
+  const res = await apiRequest('/api/activity-categories')
+  return res.ok ? { ok: true, items: res.data } : res
+}
+
+export const createActivityCategory = (name, color = 'green') =>
+  apiRequest('/api/activity-categories', { method: 'POST', body: { name: name.trim(), color } })
+
+export const updateActivityCategory = (id, name, color = 'green') =>
+  apiRequest(`/api/activity-categories/${id}`, { method: 'PUT', body: { name: name.trim(), color } })
+
+export const removeActivityCategory = (id) =>
+  apiRequest(`/api/activity-categories/${id}`, { method: 'DELETE' })
 
 // Active users that can be assigned (any user who can log in).
 export async function fetchAssignableUsers() {

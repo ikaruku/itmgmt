@@ -8,8 +8,14 @@ from sqlalchemy import delete, select
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
-from app.models import Menu, User
+from app.models import ActivityCategory, Menu, User
 from app.services.inventory.common import get_stock_dept
+
+DEFAULT_ACTIVITY_CATEGORIES = (
+    ('Support User', 'green'),
+    ('Monthly', 'blue'),
+    ('Troubleshooting', 'amber'),
+)
 
 # Core default menus. Admins can manage all menus via Menus in the UI.
 # Never change an existing `code` because permissions are keyed by `menu.code`.
@@ -132,10 +138,20 @@ def seed_admin(session) -> bool:
     return True
 
 
+def seed_activity_categories(session) -> None:
+    """Create the 3 default activity categories if the table is empty."""
+    has_any = session.scalar(select(ActivityCategory.id).limit(1))
+    if has_any is None:
+        for name, color in DEFAULT_ACTIVITY_CATEGORIES:
+            session.add(ActivityCategory(name=name, color=color))
+        session.flush()
+
+
 def main() -> None:
     with SessionLocal() as session:
         seed_menus(session)
         created = seed_admin(session)
+        seed_activity_categories(session)
         get_stock_dept(session)
         session.commit()
     print('Menus seeded.')

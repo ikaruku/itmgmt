@@ -10,6 +10,8 @@ from app.db.session import get_session
 from app.models import ActivityStatus, User
 from app.realtime.events import emit_event, emit_user_event
 from app.schemas.activity import (
+    ActivityCategoryIn,
+    ActivityCategoryOut,
     ActivityCreate,
     ActivityOut,
     ActivityStatusUpdate,
@@ -19,12 +21,16 @@ from app.schemas.activity import (
 from app.schemas.auth import MessageResponse
 from app.services.activity_service import (
     create_activity,
+    create_category,
     delete_activity,
+    delete_category,
     list_activities,
     list_assignable_users,
+    list_categories,
     to_activity_out,
     update_activity,
     update_activity_status,
+    update_category,
 )
 from app.services.audit_service import record_audit
 from app.services.export_service import XLSX_MEDIA_TYPE, export_activities_xlsx
@@ -66,11 +72,12 @@ def get_activities(
     status_filter: ActivityStatus | None = Query(default=None, alias='status'),
     assignee_id: int | None = Query(default=None),
     project_id: int | None = Query(default=None),
+    category_id: int | None = Query(default=None),
     search: str | None = Query(default=None),
     _actor: User = Depends(require_permission(MENU, 'read')),
     session: Session = Depends(get_session),
 ) -> list[ActivityOut]:
-    items = list_activities(session, date_from, date_to, status_filter, assignee_id, project_id, search)
+    items = list_activities(session, date_from, date_to, status_filter, assignee_id, project_id, category_id, search)
     return [to_activity_out(a) for a in items]
 
 
@@ -81,11 +88,12 @@ def export_activities(
     status_filter: ActivityStatus | None = Query(default=None, alias='status'),
     assignee_id: int | None = Query(default=None),
     project_id: int | None = Query(default=None),
+    category_id: int | None = Query(default=None),
     search: str | None = Query(default=None),
     actor: User = Depends(require_permission(MENU, 'read')),
     session: Session = Depends(get_session),
 ) -> Response:
-    items = list_activities(session, date_from, date_to, status_filter, assignee_id, project_id, search)
+    items = list_activities(session, date_from, date_to, status_filter, assignee_id, project_id, category_id, search)
     content = export_activities_xlsx(
         items,
         date_from=date_from,
@@ -155,3 +163,45 @@ async def remove_activity(
     title = delete_activity(session, actor.id, activity_id)
     await emit_event('activity.deleted', {'activity_id': activity_id})
     return MessageResponse(message=f'Activity "{title}" deleted.')
+
+
+@router.get('/activity-categories', response_model=list[ActivityCategoryOut])
+def get_activity_categories(
+    _actor: User = Depends(require_permission(MENU, 'read')),
+    session: Session = Depends(get_session),
+) -> list[ActivityCategoryOut]:
+    return list_categories(session)
+
+
+@router.post('/activity-categories', response_model=ActivityCategoryOut, status_code=status.HTTP_201_CREATED)
+async def post_activity_category(
+    payload: ActivityCategoryIn,
+    actor: User = Depends(require_permission(MENU, 'write')),
+    session: Session = Depends(get_session),
+) -> ActivityCategoryOut:
+    out = create_category(session, actor.id, payload)
+    await emit_event('activity.categories.changed', {'category_id': out.id})
+    return out
+
+
+@router.put('/activity-categories/{category_id}', response_model=ActivityCategoryOut)
+async def put_activity_category(
+    category_id: int,
+    payload: ActivityCategoryIn,
+    actor: User = Depends(require_permission(MENU, 'write')),
+    session: Session = Depends(get_session),
+) -> ActivityCategoryOut:
+    out = update_category(session, actor.id, category_id, payload)
+    await emit_event('activity.categories.changed', {'category_id': out.id})
+    return out
+
+
+@router.delete('/activity-categories/{category_id}', response_model=MessageResponse)
+async def remove_activity_category(
+    category_id: int,
+    actor: User = Depends(require_permission(MENU, 'write')),
+    session: Session = Depends(get_session),
+) -> MessageResponse:
+    name = delete_category(session, actor.id, category_id)
+    await emit_event('activity.categories.changed', {'category_id': category_id})
+    return MessageResponse(message=f'Category "{name}" deleted.')

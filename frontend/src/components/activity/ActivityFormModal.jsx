@@ -9,7 +9,7 @@ import ProjectSelect, { useProjectOptions } from './ProjectSelect'
 
 // Add / edit / view dialog for a daily activity.
 // `readOnly` shows the same form with all fields disabled (Read permission).
-export default function ActivityFormModal({ editing, defaultDate, users, readOnly = false, onClose, onSaved }) {
+export default function ActivityFormModal({ editing, defaultDate, users, categories = [], readOnly = false, onClose, onSaved }) {
   const { toast } = useApp()
   const projects = useProjectOptions()
   const isEdit = Boolean(editing)
@@ -23,6 +23,7 @@ export default function ActivityFormModal({ editing, defaultDate, users, readOnl
     priority: editing?.priority ?? 'medium',
     assigneeId: editing?.assignee?.id ?? '',
     projectId: editing?.project?.id ?? '',
+    categoryId: editing?.category?.id ?? '',
   })
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -159,6 +160,23 @@ export default function ActivityFormModal({ editing, defaultDate, users, readOnl
               ))}
             </select>
           </div>
+        </div>
+        <div className="field">
+          <label htmlFor="a-category">Category (optional)</label>
+          <select
+            id="a-category"
+            className="select"
+            value={form.categoryId}
+            onChange={set('categoryId')}
+            disabled={readOnly}
+          >
+            <option value="">No category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="field">
           <label htmlFor="a-assignee">Assignee</label>

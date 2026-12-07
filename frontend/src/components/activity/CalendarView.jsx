@@ -138,7 +138,9 @@ export default function CalendarView({ view, cursor, items, onDayClick, onItemCl
                       <button
                         key={`${item.id}-${startCol}`}
                         type="button"
-                        className={`cal-item cal-bar status-${item.status} ${isStart ? 'is-start' : ''} ${
+                        className={`cal-item cal-bar ${
+                          item.color ? `color-${item.color}` : `status-${item.status}`
+                        } ${isStart ? 'is-start' : ''} ${
                           isEnd ? 'is-end' : ''
                         }`}
                         style={{ gridColumn: `${startCol} / ${endCol + 1}`, gridRow: lane + 1 }}
@@ -194,7 +196,9 @@ export default function CalendarView({ view, cursor, items, onDayClick, onItemCl
                 <button
                   key={item.id}
                   type="button"
-                  className={`cal-item is-start is-end status-${item.status}`}
+                  className={`cal-item is-start is-end ${
+                    item.color ? `color-${item.color}` : `status-${item.status}`
+                  }`}
                   onClick={() => onItemClick?.(item)}
                   title={item.title}
                 >

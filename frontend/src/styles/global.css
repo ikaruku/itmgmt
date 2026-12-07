@@ -35,6 +35,15 @@
   --teal: #0d9488;
   --teal-soft: #e6f7f5;
 
+  --green-dark: #148251;
+  --teal-dark: #0f766e;
+  --info-dark: #0369a1;
+  --purple-dark: #6d28d9;
+  --warning-dark: #b45309;
+  --pink-dark: #be185d;
+  --danger-dark: #b91c1c;
+  --gray-dark: #475569;
+
   --radius: 12px;
   --radius-sm: 8px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 12px rgba(0, 0, 0, 0.02);
@@ -80,6 +89,15 @@
   --purple-soft: rgba(161, 136, 244, 0.16);
   --teal: #2dd4bf;
   --teal-soft: rgba(45, 212, 191, 0.16);
+
+  --green-dark: var(--success);
+  --teal-dark: var(--teal);
+  --info-dark: var(--info);
+  --purple-dark: var(--purple);
+  --warning-dark: var(--warning);
+  --pink-dark: var(--pink);
+  --danger-dark: var(--danger);
+  --gray-dark: var(--muted);
 
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.36);
@@ -2478,6 +2496,74 @@ a {
 .status-badge {
   background: var(--st-bg);
   color: var(--st-fg);
+}
+.color-green {
+  --st-bg: var(--success-soft);
+  --st-fg: var(--green-dark);
+}
+.color-teal {
+  --st-bg: var(--teal-soft);
+  --st-fg: var(--teal-dark);
+}
+.color-blue {
+  --st-bg: var(--info-soft);
+  --st-fg: var(--info-dark);
+}
+.color-purple {
+  --st-bg: var(--purple-soft);
+  --st-fg: var(--purple-dark);
+}
+.color-amber {
+  --st-bg: var(--warning-soft);
+  --st-fg: var(--warning-dark);
+}
+.color-pink {
+  --st-bg: var(--pink-soft);
+  --st-fg: var(--pink-dark);
+}
+.color-red {
+  --st-bg: var(--danger-soft);
+  --st-fg: var(--danger-dark);
+}
+.color-gray {
+  --st-bg: var(--seg-bg);
+  --st-fg: var(--gray-dark);
+}
+.category-badge {
+  background: var(--st-bg);
+  color: var(--st-fg);
+}
+.cat-color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cat-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: var(--st-bg);
+  color: var(--st-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cat-color-chip:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.cat-color-chip.selected {
+  border-color: var(--st-fg);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--st-fg);
+}
+.cat-color-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .status-select {
   background-color: var(--st-bg);

@@ -32,3 +32,6 @@ class Priority(str, enum.Enum):
     low = 'low'
     medium = 'medium'
     high = 'high'
+
+
+CATEGORY_COLORS = ('green', 'teal', 'blue', 'purple', 'amber', 'pink', 'red', 'gray')

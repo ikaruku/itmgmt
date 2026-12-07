@@ -37,6 +37,17 @@ export const PHASE_COLORS = [
   { value: 'green', label: 'Green' },
 ]
 
+export const CATEGORY_COLORS = [
+  { value: 'green', label: 'Green' },
+  { value: 'teal', label: 'Teal' },
+  { value: 'blue', label: 'Blue' },
+  { value: 'purple', label: 'Purple' },
+  { value: 'amber', label: 'Amber' },
+  { value: 'pink', label: 'Pink' },
+  { value: 'red', label: 'Red' },
+  { value: 'gray', label: 'Gray' },
+]
+
 const STATUS_LABELS = Object.fromEntries(
   [...WORK_STATUSES, ...ACTIVITY_STATUSES].map((s) => [s.value, s.label]),
 )

@@ -1,6 +1,6 @@
 """Import every model here so Alembic can see all tables."""
 
-from app.models.activity import Activity
+from app.models.activity import Activity, ActivityCategory
 from app.models.auth import AuditLog, RefreshToken
 from app.models.enums import ACTIVITY_CLOSED_STATUSES, CLOSED_STATUSES, ActivityStatus, Priority, WorkStatus
 from app.models.inventory import (
@@ -23,6 +23,7 @@ __all__ = [
     'ACTIVITY_CLOSED_STATUSES',
     'AccessLevel',
     'Activity',
+    'ActivityCategory',
     'ActivityStatus',
     'AuditLog',
     'CLOSED_STATUSES',
