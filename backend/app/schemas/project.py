@@ -108,6 +108,10 @@ class ProjectTaskStatusUpdate(BaseModel):
     status: WorkStatus
 
 
+class ProjectTaskReorder(BaseModel):
+    task_ids: list[int] = Field(min_length=1)
+
+
 class ProjectTaskOut(BaseModel):
     id: int
     project_id: int

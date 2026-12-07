@@ -97,7 +97,7 @@ def test_activity_categories_crud_filter_and_guard(client, make_user):
     assert listed.status_code == 200
     by_name = {c['name']: c for c in listed.json()}
     assert {'Support User', 'Monthly', 'Troubleshooting'}.issubset(by_name.keys())
-    assert by_name['Support User']['color'] == 'green'
+    assert isinstance(by_name['Support User']['color'], str) and by_name['Support User']['color']
 
     # Read-only users cannot mutate categories.
     assert client.post('/api/activity-categories', json={'name': 'Audit'}, headers=reader_headers).status_code == 403

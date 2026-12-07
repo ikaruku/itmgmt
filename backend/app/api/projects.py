@@ -19,6 +19,7 @@ from app.schemas.project import (
     ProjectStatusUpdate,
     ProjectTaskCreate,
     ProjectTaskOut,
+    ProjectTaskReorder,
     ProjectTaskStatusUpdate,
     ProjectTaskUpdate,
     ProjectUpdate,
@@ -39,6 +40,7 @@ from app.services.project_service import (
     delete_project_task,
     get_project_or_404,
     list_projects,
+    reorder_project_tasks,
     to_project_detail_out,
     to_project_out,
     to_project_task_out,
@@ -213,6 +215,18 @@ async def post_project_task(
     if payload.assignee_id:
         await _notify_involved({payload.assignee_id}, actor.id, project_id, out.title)
     return out
+
+
+@router.put('/{project_id}/tasks/reorder', response_model=list[ProjectTaskOut])
+async def put_project_tasks_reorder(
+    project_id: int,
+    payload: ProjectTaskReorder,
+    actor: User = Depends(require_permission(MENU, 'write')),
+    session: Session = Depends(get_session),
+) -> list[ProjectTaskOut]:
+    tasks = reorder_project_tasks(session, actor.id, project_id, payload.task_ids)
+    await emit_event('project.updated', {'project_id': project_id})
+    return [to_project_task_out(t) for t in tasks]
 
 
 @router.put('/{project_id}/tasks/{task_id}', response_model=ProjectTaskOut)

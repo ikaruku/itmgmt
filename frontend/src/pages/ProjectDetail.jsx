@@ -6,9 +6,11 @@ import {
   changeProjectTaskStatus,
   exportProjectDetailExcel,
   fetchProjectDetail,
+  normalizeTask,
   removeProject,
   removeProjectFile,
   removeProjectTask,
+  reorderProjectTasks,
 } from '../api/projects'
 import { WORK_STATUSES } from '../data/workConfig'
 import { formatDay } from '../utils/dateHelpers'
@@ -38,6 +40,7 @@ export default function ProjectDetail() {
   const [error, setError] = useState('')
   const [dialog, setDialog] = useState(null) // { type: 'editProject' | 'task' | 'confirm', ... }
   const [exporting, setExporting] = useState(false)
+  const [reordering, setReordering] = useState(false)
 
   const load = useCallback(async () => {
     const res = await fetchProjectDetail(projectId)
@@ -78,6 +81,49 @@ export default function ProjectDetail() {
     if (!res.ok) return toast(res.error, 'error')
     toast('Task status updated.')
     load()
+  }
+
+  const persistTaskOrder = async (orderedTasks, successMessage = '') => {
+    if (reordering || !project) return
+    const previousTasks = project.tasks ?? []
+    setProject((prev) =>
+      prev ? { ...prev, tasks: orderedTasks.map((t, i) => ({ ...t, sortOrder: i + 1 })) } : prev,
+    )
+    setReordering(true)
+    const res = await reorderProjectTasks(
+      project.id,
+      orderedTasks.map((t) => t.id),
+    )
+    setReordering(false)
+    if (!res.ok) {
+      setProject((prev) => (prev ? { ...prev, tasks: previousTasks } : prev))
+      toast(res.error || 'Failed to reorder tasks.', 'error')
+      return
+    }
+    setProject((prev) => (prev ? { ...prev, tasks: res.data.map(normalizeTask) } : prev))
+    if (successMessage) toast(successMessage)
+  }
+
+  const moveTask = (index, delta) => {
+    const current = project?.tasks ?? []
+    const targetIndex = index + delta
+    if (targetIndex < 0 || targetIndex >= current.length) return
+    const next = [...current]
+    ;[next[index], next[targetIndex]] = [next[targetIndex], next[index]]
+    persistTaskOrder(next)
+  }
+
+  const handleSortByDate = () => {
+    const current = project?.tasks ?? []
+    if (current.length < 2) return
+    const sorted = [...current].sort(
+      (a, b) =>
+        a.startDate.localeCompare(b.startDate) ||
+        a.dueDate.localeCompare(b.dueDate) ||
+        a.title.localeCompare(b.title) ||
+        a.id - b.id,
+    )
+    persistTaskOrder(sorted, 'Stage tasks sorted by date.')
   }
 
   const handleExport = async () => {
@@ -304,6 +350,17 @@ export default function ProjectDetail() {
           <div className="toolbar">
             <strong>Stage Tasks</strong>
             <span className="count">{summary.active} active</span>
+            {canWrite && tasks.length > 1 && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={handleSortByDate}
+                disabled={reordering}
+                title="Sort stage tasks chronologically by start and due date (updates timeline order)"
+              >
+                <Icon name="calendar" /> Sort by Date
+              </button>
+            )}
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -318,7 +375,7 @@ export default function ProjectDetail() {
                 </tr>
               </thead>
               <tbody>
-                {tasks.map((t) => (
+                {tasks.map((t, idx) => (
                   <tr key={t.id}>
                     <td data-label="Stage">
                       <span className={`badge phase-badge phase-${t.phaseColor}`}>{t.phase}</span>
@@ -353,6 +410,30 @@ export default function ProjectDetail() {
                     </td>
                     <td className="cell-actions" data-label="Actions">
                       <div className="row-actions">
+                        {canWrite && tasks.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              disabled={reordering || idx === 0}
+                              onClick={() => moveTask(idx, -1)}
+                              title="Move up"
+                              aria-label={`Move ${t.title} up`}
+                            >
+                              <Icon name="arrowUp" />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              disabled={reordering || idx === tasks.length - 1}
+                              onClick={() => moveTask(idx, 1)}
+                              title="Move down"
+                              aria-label={`Move ${t.title} down`}
+                            >
+                              <Icon name="arrowDown" />
+                            </button>
+                          </>
+                        )}
                         <button
                           className="btn-icon"
                           onClick={() => setDialog({ type: 'task', editing: t })}

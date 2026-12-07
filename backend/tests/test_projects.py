@@ -216,3 +216,60 @@ def test_task_extending_beyond_project_dates_auto_expands_project(client, make_u
     detail = client.get(f'/api/projects/{pid}', headers=headers).json()
     assert detail['start_date'] == '2026-11-25'
     assert detail['due_date'] == '2027-01-10'
+
+
+def test_project_tasks_reorder_and_permissions(client, make_user):
+    make_user('reader', permissions={'projects': AccessLevel.read})
+    headers, _ = auth_headers(client, _writer(make_user))
+    h_read, _ = auth_headers(client, 'reader')
+    pid = client.post('/api/projects', json=PAYLOAD, headers=headers).json()['id']
+
+    t1 = client.post(
+        f'/api/projects/{pid}/tasks',
+        json={'phase': 'Execution', 'title': 'Task Late', 'start_date': '2026-12-10', 'due_date': '2026-12-15'},
+        headers=headers,
+    ).json()
+    t2 = client.post(
+        f'/api/projects/{pid}/tasks',
+        json={'phase': 'Execution', 'title': 'Task Early', 'start_date': '2026-12-01', 'due_date': '2026-12-05'},
+        headers=headers,
+    ).json()
+
+    # Initial order appends sequentially (1, 2)
+    detail = client.get(f'/api/projects/{pid}', headers=h_read).json()
+    assert [t['id'] for t in detail['tasks']] == [t1['id'], t2['id']]
+
+    # Read-only cannot reorder
+    assert (
+        client.put(f'/api/projects/{pid}/tasks/reorder', json={'task_ids': [t2['id'], t1['id']]}, headers=h_read)
+        .status_code
+        == 403
+    )
+
+    # Incomplete or invalid task list rejected
+    assert (
+        client.put(f'/api/projects/{pid}/tasks/reorder', json={'task_ids': [t2['id']]}, headers=headers).status_code
+        == 400
+    )
+
+    # Reorder persists sort_order and returned task sequence
+    reordered = client.put(
+        f'/api/projects/{pid}/tasks/reorder',
+        json={'task_ids': [t2['id'], t1['id']]},
+        headers=headers,
+    )
+    assert reordered.status_code == 200
+    assert [t['id'] for t in reordered.json()] == [t2['id'], t1['id']]
+    assert [t['sort_order'] for t in reordered.json()] == [1, 2]
+
+    detail = client.get(f'/api/projects/{pid}', headers=h_read).json()
+    assert [t['id'] for t in detail['tasks']] == [t2['id'], t1['id']]
+
+    # Adding another task appends after existing sorted order
+    t3 = client.post(
+        f'/api/projects/{pid}/tasks',
+        json={'phase': 'Execution', 'title': 'Task Third', 'start_date': '2026-12-03', 'due_date': '2026-12-04'},
+        headers=headers,
+    ).json()
+    detail = client.get(f'/api/projects/{pid}', headers=h_read).json()
+    assert [t['id'] for t in detail['tasks']] == [t2['id'], t1['id'], t3['id']]

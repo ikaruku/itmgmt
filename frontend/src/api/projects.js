@@ -105,6 +105,12 @@ export const changeProjectTaskStatus = (projectId, taskId, status) =>
 export const removeProjectTask = (projectId, taskId) =>
   apiRequest(`/api/projects/${projectId}/tasks/${taskId}`, { method: 'DELETE' })
 
+export const reorderProjectTasks = (projectId, taskIds) =>
+  apiRequest(`/api/projects/${projectId}/tasks/reorder`, {
+    method: 'PUT',
+    body: { task_ids: taskIds },
+  })
+
 export function exportProjectsExcel({ from, to, status, participantId, search } = {}) {
   const params = new URLSearchParams()
   if (from) params.set('from', from)

@@ -279,6 +279,9 @@ def create_project_task(session: Session, actor_id: int, project_id: int, payloa
     project = get_project_or_404(session, project_id)
     _check_assignee(session, payload.assignee_id)
     data = payload.model_dump(exclude={'status'})
+    if data.get('sort_order', 0) == 0:
+        max_order = session.scalar(select(func.max(ProjectTask.sort_order)).where(ProjectTask.project_id == project.id))
+        data['sort_order'] = (max_order or 0) + 1
     task = ProjectTask(project_id=project.id, created_by=actor_id, **data)
     _apply_status(task, payload.status)
     session.add(task)
@@ -359,3 +362,24 @@ def delete_project_task(session: Session, actor_id: int, project_id: int, task_i
     )
     session.commit()
     return title
+
+
+def reorder_project_tasks(session: Session, actor_id: int, project_id: int, task_ids: list[int]) -> list[ProjectTask]:
+    project = get_project_or_404(session, project_id, with_tasks=True)
+    by_id = {t.id: t for t in project.tasks}
+    if len(task_ids) != len(by_id) or set(task_ids) != set(by_id.keys()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='task_ids must contain every task in this project exactly once.',
+        )
+    for idx, tid in enumerate(task_ids, start=1):
+        by_id[tid].sort_order = idx
+    record_audit(
+        session,
+        actor_user_id=actor_id,
+        action='project_task.reordered',
+        target=f'{project.code} {project.name}',
+        detail={'project_id': project.id, 'task_ids': task_ids},
+    )
+    session.commit()
+    return list(get_project_or_404(session, project.id, with_tasks=True).tasks)
