@@ -298,7 +298,7 @@ def test_baseline_export_is_xlsx(client, h):
     assert 'attachment' in res.headers['content-disposition']
     with zipfile.ZipFile(BytesIO(res.content)) as zf:
         sheet1 = zf.read('xl/worksheets/sheet1.xml').decode()
-        assert model['name'] in sheet1 and 'Stock in IT' in sheet1
+        assert model['name'] in sheet1 and 'Stock in IT' in sheet1 and 'Total Delivered' in sheet1
         assert 'xl/worksheets/sheet2.xml' in zf.namelist()
 
 

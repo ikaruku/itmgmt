@@ -3257,9 +3257,14 @@ textarea.input {
   height: 13px;
   opacity: 0.7;
 }
+.table th.inv-num,
 .inv-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.table th.inv-center,
+.table td.inv-center {
+  text-align: center;
 }
 .inv-matrix-wrap {
   overflow-x: auto;
@@ -3301,6 +3306,9 @@ textarea.input {
 .inv-matrix tbody tr:hover td {
   background: var(--surface-hover);
 }
+.inv-matrix tbody tr:last-child td {
+  border-bottom: 0;
+}
 .inv-matrix .sticky-col {
   position: sticky;
   z-index: 2;
@@ -3316,7 +3324,11 @@ textarea.input {
 }
 .inv-matrix .sticky-3 {
   left: 310px;
-  width: 110px;
+  width: 100px;
+}
+.inv-matrix .sticky-4 {
+  left: 410px;
+  width: 115px;
   border-right: 2px solid var(--border);
   box-shadow: 4px 0 8px -6px rgba(0, 0, 0, 0.14);
 }
@@ -3337,7 +3349,7 @@ textarea.input {
   background: var(--table-stripe);
 }
 .inv-matrix .col-subtotal {
-  width: 110px;
+  width: 145px;
   border-left: 2px solid var(--border);
   background: var(--primary-softer);
   font-weight: 600;
@@ -3352,6 +3364,9 @@ textarea.input {
   width: 100px;
   font-weight: 700;
   color: var(--primary-700);
+}
+[data-theme='dark'] .inv-matrix .col-total {
+  color: var(--primary);
 }
 .inv-usage {
   display: flex;
@@ -3493,7 +3508,8 @@ textarea.input {
     border-right: 2px solid var(--border);
   }
   .inv-matrix .sticky-2,
-  .inv-matrix .sticky-3 {
+  .inv-matrix .sticky-3,
+  .inv-matrix .sticky-4 {
     position: static;
     box-shadow: none;
   }
@@ -3501,7 +3517,10 @@ textarea.input {
     width: 115px;
   }
   .inv-matrix .sticky-3 {
-    width: 100px;
+    width: 90px;
+  }
+  .inv-matrix .sticky-4 {
+    width: 105px;
   }
 }
 @media (max-width: 520px) {

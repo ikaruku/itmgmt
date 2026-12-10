@@ -269,28 +269,23 @@ export default function InventoryMaster() {
 
   const columns = useMemo(() => {
     if (tab === 'departments') {
-      return [
-        { key: 'name', label: 'Name' },
-        { key: 'used', label: 'Used', type: 'num', cls: 'inv-num' },
-      ]
+      return [{ key: 'name', label: 'Name' }]
     }
     if (tab === 'categories') {
       return [
         { key: 'name', label: 'Name' },
-        { key: 'field_count', label: 'Dynamic Fields', type: 'num', cls: 'inv-num' },
-        { key: 'used', label: 'Model Count', type: 'num', cls: 'inv-num' },
+        { key: 'field_count', label: 'Dynamic Fields', type: 'num', cls: 'inv-center' },
       ]
     }
     if (tab === 'models') {
       return [
         { key: 'name', label: 'Name' },
-        { key: 'category', label: 'Category' },
-        { key: 'used', label: 'Used', type: 'num', cls: 'inv-num' },
+        { key: 'category', label: 'Category', cls: 'inv-center' },
       ]
     }
     return [
       { key: 'name', label: 'Name' },
-      { key: 'vlan_no', label: 'VLAN No.', type: 'num' },
+      { key: 'vlan_no', label: 'VLAN No.', type: 'num', cls: 'inv-center' },
       { key: 'prefix', label: 'Prefix' },
       { key: 'note', label: 'Notes' },
       { key: 'ip_assets', label: 'IP Used', type: 'num', cls: 'inv-num' },
@@ -442,35 +437,23 @@ export default function InventoryMaster() {
                       )}
                     </td>
 
-                    {tab === 'departments' && (
-                      <td className="inv-num" data-label="Used">
-                        {x.used}
+                    {tab === 'categories' && (
+                      <td className="inv-center" data-label="Dynamic Fields">
+                        <span className="badge badge-blue">{x.field_count} fields</span>
                       </td>
                     )}
 
-                    {tab === 'categories' && (
-                      <>
-                        <td className="inv-num" data-label="Dynamic Fields">
-                          <span className="badge badge-blue">{x.field_count} fields</span>
-                        </td>
-                        <td className="inv-num" data-label="Model Count">
-                          {x.used}
-                        </td>
-                      </>
-                    )}
-
                     {tab === 'models' && (
-                      <>
-                        <td data-label="Category">{x.category || <span className="hint">—</span>}</td>
-                        <td className="inv-num" data-label="Used">
-                          {x.used}
-                        </td>
-                      </>
+                      <td className="inv-center" data-label="Category">
+                        {x.category || <span className="hint">—</span>}
+                      </td>
                     )}
 
                     {tab === 'vlans' && (
                       <>
-                        <td data-label="VLAN No.">{x.vlan_no || '—'}</td>
+                        <td className="inv-center" data-label="VLAN No.">
+                          {x.vlan_no || '—'}
+                        </td>
                         <td data-label="Prefix">{x.prefix ? `${x.prefix}.0/24` : '—'}</td>
                         <td data-label="Notes">{x.note || '—'}</td>
                         {x.ip_total === null || x.ip_total === undefined ? (

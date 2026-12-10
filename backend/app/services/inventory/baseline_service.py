@@ -347,7 +347,7 @@ def delete_transaction(session: Session, actor_id: int, tx_id: int) -> str:
 
 
 def build_matrix(session: Session) -> dict:
-    """Rows = models, columns = departments. Stock in IT is shown as its own column after Sub Total."""
+    """Rows = models; columns = Model, Category, Total, Stock in IT, departments, Total Delivered."""
     balances = calc_balances(session)
     depts = {d.id: d for d in session.scalars(select(InvDepartment)).all()}
     stock_ids = {i for i, d in depts.items() if d.is_stock}

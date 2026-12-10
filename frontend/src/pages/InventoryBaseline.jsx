@@ -351,16 +351,6 @@ export default function InventoryBaseline() {
     )
   }, [matrix.rows, matrixQuery])
 
-  const visibleTotals = useMemo(() => {
-    const deptTotals = matrix.departments.map((_, idx) =>
-      filteredMatrixRows.reduce((sum, r) => sum + (r.values[idx] || 0), 0),
-    )
-    const subtotal = filteredMatrixRows.reduce((sum, r) => sum + r.subtotal, 0)
-    const stock = filteredMatrixRows.reduce((sum, r) => sum + r.stock, 0)
-    const total = filteredMatrixRows.reduce((sum, r) => sum + r.total, 0)
-    return { deptTotals, subtotal, stock, total }
-  }, [matrix.departments, filteredMatrixRows])
-
   const txColumns = useMemo(
     () => [
       { key: 'tx_date', label: 'Date' },
@@ -476,7 +466,7 @@ export default function InventoryBaseline() {
               />
             </div>
             <span className="count">
-              {filteredMatrixRows.length} models · {matrix.departments.length} departments · Total {visibleTotals.total}
+              {filteredMatrixRows.length} models · {matrix.departments.length} departments
             </span>
           </div>
 
@@ -493,20 +483,20 @@ export default function InventoryBaseline() {
             <div className="inv-matrix-wrap">
               <table
                 className="inv-matrix"
-                style={{ minWidth: `${420 + matrix.departments.length * 115 + 210}px` }}
+                style={{ minWidth: `${525 + matrix.departments.length * 115 + 145}px` }}
               >
                 <thead>
                   <tr>
                     <th className="sticky-col sticky-1">Model</th>
                     <th className="sticky-col sticky-2">Category</th>
-                    <th className="sticky-col sticky-3 inv-num">Stock in IT</th>
+                    <th className="sticky-col sticky-3 inv-num col-total">Total</th>
+                    <th className="sticky-col sticky-4 inv-num">Stock in IT</th>
                     {matrix.departments.map((d) => (
                       <th key={d.id} className="inv-num" title={d.name}>
                         {d.name}
                       </th>
                     ))}
-                    <th className="inv-num col-subtotal">Sub Total</th>
-                    <th className="inv-num col-total">Total</th>
+                    <th className="inv-num col-subtotal">Total Delivered</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -518,31 +508,17 @@ export default function InventoryBaseline() {
                       <td className="sticky-col sticky-2">
                         {r.category ? <span className="badge badge-gray">{r.category}</span> : '—'}
                       </td>
-                      <td className="sticky-col sticky-3 inv-num">{r.stock}</td>
+                      <td className="sticky-col sticky-3 inv-num col-total">{r.total}</td>
+                      <td className="sticky-col sticky-4 inv-num">{r.stock}</td>
                       {r.values.map((val, idx) => (
                         <td key={matrix.departments[idx].id} className="inv-num">
                           {val ? val : <span className="hint">0</span>}
                         </td>
                       ))}
                       <td className="inv-num col-subtotal">{r.subtotal}</td>
-                      <td className="inv-num col-total">{r.total}</td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
-                  <tr>
-                    <td className="sticky-col sticky-1">TOTAL</td>
-                    <td className="sticky-col sticky-2"></td>
-                    <td className="sticky-col sticky-3 inv-num">{visibleTotals.stock}</td>
-                    {visibleTotals.deptTotals.map((val, idx) => (
-                      <td key={matrix.departments[idx].id} className="inv-num">
-                        {val}
-                      </td>
-                    ))}
-                    <td className="inv-num col-subtotal">{visibleTotals.subtotal}</td>
-                    <td className="inv-num col-total">{visibleTotals.total}</td>
-                  </tr>
-                </tfoot>
               </table>
             </div>
           )}

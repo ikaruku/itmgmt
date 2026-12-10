@@ -7,11 +7,10 @@ from app.services.inventory.baseline_service import TX_LABELS
 def export_baseline_xlsx(matrix: dict, transactions: list[dict]) -> bytes:
     """Sheet 1 = matrix, sheet 2 = every transaction."""
     dept_names = [d['name'] for d in matrix['departments']]
-    headers = ['Model', 'Category', 'Stock in IT', *dept_names, 'Sub Total', 'Total']
+    headers = ['Model', 'Category', 'Total', 'Stock in IT', *dept_names, 'Total Delivered']
     rows: list[list[object]] = [
-        [r['name'], r['category'], r['stock'], *r['values'], r['subtotal'], r['total']] for r in matrix['rows']
+        [r['name'], r['category'], r['total'], r['stock'], *r['values'], r['subtotal']] for r in matrix['rows']
     ]
-    rows.append(['TOTAL', '', matrix['stock'], *matrix['dept_totals'], matrix['subtotal'], matrix['total']])
 
     tx_headers = ['Date', 'Type', 'From', 'To', 'Model', 'Category', 'Qty', 'Reference', 'Notes', 'Attachments']
     tx_rows: list[list[object]] = [
